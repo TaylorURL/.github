@@ -29,9 +29,16 @@ if [ ! -f package.json ]; then
   exit 0
 fi
 
+if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+npm run format:check --if-present
+npm run lint --if-present
+npm run typecheck --if-present
+npm test --if-present
+
 # A site reads its public settings at build time and the runner holds none of
 # them, so a client that needs one would throw before it drew anything. Every
-# public name the repo lists gets a stand-in, enough for the page to start.
+# public name the repo lists gets a stand-in, enough for the page to start. They
+# are set after the tests, which skip their live cases when no settings exist.
 if [ -f .env.example ]; then
   while IFS='=' read -r name _; do
     case "$name" in VITE_* | REACT_APP_* | NEXT_PUBLIC_*) ;; *) continue ;; esac
@@ -40,11 +47,6 @@ if [ -f .env.example ]; then
   done < .env.example
 fi
 
-if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
-npm run format:check --if-present
-npm run lint --if-present
-npm run typecheck --if-present
-npm test --if-present
 npm run build --if-present
 smoke
 
