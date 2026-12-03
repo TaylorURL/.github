@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Refuses AI attribution. On a pull request it reads the commits about to land
+# and who opened it, since the squash commit is stamped with that login. On a
+# push it reads what the push added, which catches anything that reached the
+# branch by a route the pull request check never saw.
+set -euo pipefail
+
+# Every AI vendor is named, so claude[bot] is caught by "claude". A bare [bot]
+# is not matched: it would refuse dependabot, which authors no prose.
+ident='anthropic|claude|openai|codex|copilot|windsurf|devin|bard|githubcopilot|cursor\.(sh|com)'
+# Anchored on the trailer or the phrase, so a commit that discusses a vendor
+# still lands.
+msg='co-?authored-?by:.*(claude|anthropic|codex|openai|copilot|gpt-|gemini|cursor|devin)'
+msg+='|generated[[:space:]]+(with|by).*(claude|codex|openai|copilot|chatgpt)'
+msg+='|(made|written|created|authored)[[:space:]]+(with|by)[[:space:]]+(claude|codex|chatgpt|copilot)'
+msg+='|claude[-[:space:]]?session:|claude\.ai|anthropic\.com'
+row='[.sha, (.commit.author.name + " <" + .commit.author.email + ">"), (.commit.committer.name + " <" + .commit.committer.email + ">"), (.commit.message | gsub("\n"; "\\n"))] | @tsv'
+
+fail=0
+refuse() {
+  echo "::error title=ship:attribution::$1"
+  fail=1
+}
+
+case "$EVENT" in
+  pull_request)
+    if printf '%s' "$OPENED_BY" | grep -qiE "$ident"; then
+      refuse "Opened by $OPENED_BY, so the squash commit would land authored by an app. Reopen it with the owner's token."
+    fi
+    gh api "repos/$REPO/pulls/$PR_NUMBER/commits" --paginate --jq ".[] | $row" > commits.tsv
+    ;;
+  push)
+    # A new branch or a force push leaves no base to compare against, so the
+    # head commit is read alone.
+    if [ -z "${BEFORE:-}" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] ||
+      ! gh api "repos/$REPO/compare/$BEFORE...$AFTER" --jq ".commits[] | $row" > commits.tsv 2>/dev/null; then
+      gh api "repos/$REPO/commits/$AFTER" --jq "$row" > commits.tsv
+    fi
+    ;;
+  *)
+    exit 0
+    ;;
+esac
+
+while IFS=$'\t' read -r sha author committer message; do
+  [ -n "$sha" ] || continue
+  if printf '%s %s' "$author" "$committer" | grep -qiE "$ident"; then
+    refuse "${sha:0:8} is authored or committed by an AI identity: $author / $committer"
+  fi
+  if printf '%s' "$message" | grep -qiE "$msg"; then
+    refuse "${sha:0:8} carries AI attribution in its message."
+  fi
+  if printf '%s' "$message" | grep -qF $'\U0001F916'; then
+    refuse "${sha:0:8} carries a robot mark in its message."
+  fi
+done < commits.tsv
+rm -f commits.tsv
+
+if [ "$fail" -ne 0 ]; then
+  echo "Attribution is forbidden anywhere on these repos. Nothing here is fixed by editing this check."
+  exit 1
+fi
+echo "No attribution found."

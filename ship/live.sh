@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Proves a commit on main went live: waits for the host's production deployment
+# of that exact commit, then loads the address a visitor uses. A repo that has
+# never deployed anywhere has nothing to prove and passes.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+
+if [ "$(gh api "repos/$REPO/deployments?per_page=1" --jq length)" = "0" ]; then
+  echo "This repo deploys nowhere, so main moving is the whole release."
+  exit 0
+fi
+
+ids() {
+  gh api "repos/$REPO/deployments?sha=$SHA&per_page=20" --jq '.[] | select(.environment | startswith("Production")) | .id'
+}
+state() {
+  gh api "repos/$REPO/deployments/$1/statuses?per_page=1" --jq '.[0].state // "pending"'
+}
+
+# Five minutes for a deployment to appear, fifteen for every one to settle.
+waited=0
+until [ -n "$(ids)" ]; do
+  if [ "$waited" -ge 300 ]; then
+    echo "::error title=ship:deploy::No production deployment of ${SHA:0:8} appeared within five minutes, so it merged and did not ship."
+    exit 1
+  fi
+  sleep 10
+  waited=$((waited + 10))
+done
+
+waited=0
+while :; do
+  pending=0
+  for id in $(ids); do
+    case "$(state "$id")" in
+      success | inactive) ;;
+      failure | error)
+        echo "::error title=ship:deploy::The production deployment of ${SHA:0:8} failed to build. The previous build is still live."
+        exit 1
+        ;;
+      *) pending=1 ;;
+    esac
+  done
+  [ "$pending" = "0" ] && break
+  if [ "$waited" -ge 900 ]; then
+    echo "::error title=ship:deploy::The production deployment of ${SHA:0:8} did not settle within fifteen minutes."
+    exit 1
+  fi
+  sleep 15
+  waited=$((waited + 15))
+done
+echo "Production deployment of ${SHA:0:8} succeeded."
+
+address=$(gh api "repos/$REPO" --jq '.homepage // ""')
+if [ -z "$address" ]; then
+  echo "The repo names no homepage, so there is no address to load."
+  exit 0
+fi
+export SMOKE_MODULES=${SMOKE_MODULES:-${RUNNER_TEMP:-/tmp}/ship-smoke}
+npm install --prefix "$SMOKE_MODULES" --no-save --no-audit --no-fund --silent playwright-core@1.48.2
+node "$here/smoke.mjs" --url "$address"

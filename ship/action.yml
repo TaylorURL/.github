@@ -1,0 +1,50 @@
+name: Ship
+description: The one check every repo runs. On a pull request it refuses AI attribution, builds, and loads the built site. On main it proves the commit went live.
+
+inputs:
+  token:
+    description: The workflow's own token.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v4
+
+    - id: repo
+      shell: bash
+      run: |
+        [ -f package.json ] && echo "node=true" >> "$GITHUB_OUTPUT" || echo "node=false" >> "$GITHUB_OUTPUT"
+        [ -f package-lock.json ] && echo "cache=npm" >> "$GITHUB_OUTPUT" || echo "cache=" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/setup-node@v4
+      if: ${{ steps.repo.outputs.node == 'true' && github.event_name != 'push' }}
+      with:
+        node-version: 22
+        cache: ${{ steps.repo.outputs.cache }}
+
+    - name: No AI attribution
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        EVENT: ${{ github.event_name }}
+        REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        OPENED_BY: ${{ github.event.pull_request.user.login }}
+        BEFORE: ${{ github.event.before }}
+        AFTER: ${{ github.sha }}
+      run: bash "$GITHUB_ACTION_PATH/attribution.sh"
+
+    - name: Build and load the site
+      if: ${{ github.event_name != 'push' }}
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/check.sh"
+
+    - name: Prove it went live
+      if: ${{ github.event_name == 'push' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        REPO: ${{ github.repository }}
+        SHA: ${{ github.sha }}
+      run: bash "$GITHUB_ACTION_PATH/live.sh"
