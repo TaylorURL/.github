@@ -27,8 +27,9 @@
 
 - `smoke.mjs` loads the front page, up to five pages it links to, and every path under `paths`
   in `.ship.json` at the repo top.
-- A page fails on an uncaught script error, a first-party request answering 400 or worse, or an
-  empty body. Each page gets one wait before it is read; a live failure is re-read twice.
+- A page fails on an uncaught script error, a first-party page, script or stylesheet answering 400
+  or worse (skipping `/_vercel/` and `/api/` when serving a folder), or an empty body. Each page
+  gets one wait before it is read; a live failure is re-read twice.
 
 ## Attribution
 
