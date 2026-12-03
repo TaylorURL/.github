@@ -70,6 +70,9 @@ async function visit(browser, address) {
   try {
     await page.goto(address, { waitUntil: 'load', timeout: 30000 })
     await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {})
+    // Some sites start their app a moment after load, so an error there needs
+    // time to surface before the page is judged.
+    await page.waitForTimeout(2500)
     const drawn = await page.evaluate(
       () => document.body.innerText.trim().length + document.querySelectorAll('img,svg,canvas,video').length,
     )
