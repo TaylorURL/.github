@@ -115,6 +115,12 @@ if (dir) {
 // A live site can answer from the old build for a moment after a deploy, so a
 // live failure is read twice more before it counts.
 const tries = live ? 3 : 1
+// A client's site can be paused on purpose: every page answers 503 with this
+// header until they pay. That is not a broken release.
+if (live && (await fetch(live).then((r) => r.headers.has('x-site-paused'), () => false))) {
+  console.log(`${live} is paused on purpose, so there is nothing to load`)
+  process.exit(0)
+}
 let result
 for (let attempt = 1; attempt <= tries; attempt++) {
   result = await run(address)
