@@ -1,0 +1,16 @@
+{
+  "src": ["ship"],
+  "entry": [],
+  "acronyms": [],
+  "names": ["Trenton", "Taylor"],
+  "keep": ["ship/action.yml", "ship/caller.yml", "ship/attribution.sh", "ship/check.sh", "ship/live.sh", "ship/smoke.mjs", "profile/README.md"],
+  "keepWhy": {
+    "ship/action.yml": "Every repo's .github/workflows/ci.yml runs `uses: TaylorURL/.github/ship@main`; GitHub resolves that to ship/action.yml in this repo. Another repo calls this path.",
+    "ship/caller.yml": "Every repo carries it byte for byte as .github/workflows/ci.yml; repo-upkeep standard.md line 18 compares each ci.yml with raw.githubusercontent.com/TaylorURL/.github/main/ship/caller.yml. A job outside this repo reads this URL.",
+    "ship/attribution.sh": "ship/action.yml line 48 runs it as $GITHUB_ACTION_PATH/attribution.sh in every repo's check. Part of the shared workflow, which this run never changes.",
+    "ship/check.sh": "ship/action.yml line 53 runs it as $GITHUB_ACTION_PATH/check.sh in every repo's check. Part of the shared workflow, which this run never changes.",
+    "ship/live.sh": "ship/action.yml line 62 runs it as $GITHUB_ACTION_PATH/live.sh in every repo's check. Part of the shared workflow, which this run never changes.",
+    "ship/smoke.mjs": "check.sh and live.sh run it from the action folder in every repo's check. Part of the shared workflow, which this run never changes.",
+    "profile/README.md": "GitHub shows profile/README.md of an organization's .github repo as the page at github.com/TaylorURL. It is page text, not a doc; repo-upkeep (standard.md line 5) writes it by this path."
+  }
+}

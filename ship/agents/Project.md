@@ -1,0 +1,41 @@
+# TaylorURL/.github
+
+## The shared check
+
+- `ship/` is the composite action every repo in the org runs as `uses: TaylorURL/.github/ship@main`.
+  Any change under `ship/` changes the check in every repo at once.
+- Never rename or move `ship/` or a file in it: other repos call these paths.
+- `ship/caller.yml` is copied byte for byte into every repo as `.github/workflows/ci.yml`. The
+  routine-review and repo-upkeep routines compare each copy with it, so a change to it must be
+  copied into every repo in the same pass.
+
+## What a pull request must pass
+
+- Install, then `format:check`, `lint`, `typecheck`, `test` and `build`, each `--if-present`.
+  `npm ci` with a lockfile, else `npm install`. Node 22.
+- Every `VITE_`, `REACT_APP_` and `NEXT_PUBLIC_` name in `.env.example` gets a stand-in value, set
+  after the tests: tests that skip live cases when no settings exist would otherwise run them
+  against a placeholder and fail.
+- If `lib/site/registry.js` exists, every key in it is built and loaded.
+
+## What a push to main must prove
+
+- `live.sh` waits 5 minutes for the host's production deployment of that commit to appear and 15
+  for it to settle. None appearing fails; a repo that has never deployed passes.
+
+## How a page is judged
+
+- `smoke.mjs` loads the front page, up to five pages it links to, and every path under `paths`
+  in `.ship.json` at the repo top.
+- A page fails on an uncaught script error, a first-party page, script or stylesheet answering 400
+  or worse (skipping `/_vercel/` and `/api/` when serving a folder), or an empty body. Each page
+  gets one wait before it is read; a live failure is re-read twice.
+
+## Attribution
+
+- `attribution.sh` refuses AI attribution on both pull requests and pushes. A bare `[bot]` passes;
+  only named vendors are matched.
+
+## Org page
+
+- `profile/README.md` is the page at github.com/TaylorURL. It stays where GitHub needs it.
