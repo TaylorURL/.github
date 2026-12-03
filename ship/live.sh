@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Proves a commit on main went live: waits for the host's production deployment
-# of that exact commit, then loads the address a visitor uses. A repo that has
-# never deployed anywhere has nothing to prove and passes.
+# Proves a commit on main went live: waits for the host's production deploy of that commit, then
+# loads the address a visitor uses. A repo that has never deployed passes.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 
