@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# Refuses AI attribution. On a pull request it reads the commits about to land
-# and who opened it, since the squash commit is stamped with that login. On a
-# push it reads what the push added, which catches anything that reached the
-# branch by a route the pull request check never saw.
+# Refuses AI attribution. A pull request checks its commits and its opener, whose login stamps the
+# squash commit; a push checks what it added, catching anything that skipped the pull request.
 set -euo pipefail
 
 # Every AI vendor is named, so claude[bot] is caught by "claude". A bare [bot]

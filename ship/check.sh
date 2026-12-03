@@ -42,10 +42,8 @@ npm run lint --if-present
 npm run typecheck --if-present
 npm test --if-present
 
-# A site reads its public settings at build time and the runner holds none of
-# them, so a client that needs one would throw before it drew anything. Every
-# public name the repo lists gets a stand-in, enough for the page to start. They
-# are set after the tests, which skip their live cases when no settings exist.
+# The runner has no public settings and a client missing one throws before drawing, so each public
+# name in .env.example gets a stand-in. Set after the tests, which skip live cases without settings.
 if [ -f .env.example ]; then
   while IFS='=' read -r name _; do
     case "$name" in VITE_* | REACT_APP_* | NEXT_PUBLIC_*) ;; *) continue ;; esac

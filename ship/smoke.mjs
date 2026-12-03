@@ -1,13 +1,6 @@
 #!/usr/bin/env node
-// Loads a site in Chrome and fails when a visitor would see it broken.
-//
-//   smoke.mjs --dir <built folder>   serve the folder and load it, before a merge
-//   smoke.mjs --url <address>        load the live site, after a deploy
-//
-// A page fails on an uncaught script error, a first-party page, script or
-// stylesheet that does not load, or a body that renders nothing. It loads the
-// front page, up to five pages the front page links to, and any path listed
-// under "paths" in .ship.json at the repo top.
+// Loads a site in Chrome (--dir <built folder> before a merge, --url <address> after a deploy)
+// and fails on a script error, a first-party file that does not load, or a blank page.
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { existsSync, readFileSync, statSync } from 'node:fs'
