@@ -7,7 +7,7 @@ trap 'echo "::error title=ship:build::The check failed at: $BASH_COMMAND"' ERR
 
 smoke() {
   local out=""
-  for folder in dist build out; do
+  for folder in dist build out public; do
     [ -f "$folder/index.html" ] && out=$folder && break
   done
   [ -z "$out" ] && [ ! -f package.json ] && [ -f index.html ] && out=.
@@ -23,6 +23,13 @@ smoke() {
 }
 
 export SMOKE_MODULES=${SMOKE_MODULES:-${RUNNER_TEMP:-/tmp}/ship-smoke}
+
+# A Gradle project names its tasks under "gradle" in .ship.json. They run under
+# a virtual display, since a client's tests can open a window.
+if [ -f gradlew ] && [ -f .ship.json ]; then
+  tasks=$(node -p "(require('./.ship.json').gradle ?? []).join(' ')")
+  [ -n "$tasks" ] && xvfb-run --auto-servernum ./gradlew --no-daemon $tasks
+fi
 
 if [ ! -f package.json ]; then
   smoke

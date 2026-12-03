@@ -9,19 +9,31 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: actions/checkout@v4
+    # Every outside action is pinned to a commit, so a moved tag cannot change
+    # what runs in every repo at once.
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
     - id: repo
       shell: bash
       run: |
         [ -f package.json ] && echo "node=true" >> "$GITHUB_OUTPUT" || echo "node=false" >> "$GITHUB_OUTPUT"
         [ -f package-lock.json ] && echo "cache=npm" >> "$GITHUB_OUTPUT" || echo "cache=" >> "$GITHUB_OUTPUT"
+        [ -f gradlew ] && echo "gradle=true" >> "$GITHUB_OUTPUT" || echo "gradle=false" >> "$GITHUB_OUTPUT"
 
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
       if: ${{ steps.repo.outputs.node == 'true' && github.event_name != 'push' }}
       with:
         node-version: 22
         cache: ${{ steps.repo.outputs.cache }}
+
+    - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+      if: ${{ steps.repo.outputs.gradle == 'true' && github.event_name != 'push' }}
+      with:
+        distribution: temurin
+        java-version: 17
+
+    - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      if: ${{ steps.repo.outputs.gradle == 'true' && github.event_name != 'push' }}
 
     - name: No AI attribution
       shell: bash
