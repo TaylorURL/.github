@@ -39,7 +39,6 @@ More in the [portfolio](https://www.taylorurl.com/portfolio).
 - [TireTracker](https://www.tiretracker.app): service records for commercial tire shops and the fleets they work on, and it works offline in the shop
 - [split-rail](https://github.com/TaylorURL/split-rail): the "Built by TaylorURL" footer bar on the client sites
 - [Resourcing Humans](https://resourced.careers): grades employers A to F on how they treat the people who apply, read off their own job boards and application forms
-- [chainwork](https://github.com/TaylorURL/chainwork): the studio's outreach, with each chain of letters and calls written down as one file
 
 </details>
 
