@@ -6,12 +6,14 @@ set -euo pipefail
 # Every AI vendor is named, so claude[bot] is caught by "claude". A bare [bot]
 # is not matched: it would refuse dependabot, which authors no prose.
 ident='anthropic|claude|openai|codex|copilot|windsurf|devin|bard|githubcopilot|cursor\.(sh|com)'
-# Anchored on the trailer or the phrase, so a commit that discusses a vendor
-# still lands.
+# Anchored on the trailer, the phrase, or the link and address shapes a tool
+# signs with, so a commit that discusses a vendor by name still lands: the
+# default sign-offs carry "https://claude.ai/code" or "<noreply@anthropic.com>",
+# and prose naming claude.ai as a place does not.
 msg='co-?authored-?by:.*(claude|anthropic|codex|openai|copilot|gpt-|gemini|cursor|devin)'
 msg+='|generated[[:space:]]+(with|by).*(claude|codex|openai|copilot|chatgpt)'
 msg+='|(made|written|created|authored)[[:space:]]+(with|by)[[:space:]]+(claude|codex|chatgpt|copilot)'
-msg+='|claude[-[:space:]]?session:|claude\.ai|anthropic\.com'
+msg+='|claude[-[:space:]]?session:|https?://claude\.ai|@anthropic\.com'
 row='[.sha, (.commit.author.name + " <" + .commit.author.email + ">"), (.commit.committer.name + " <" + .commit.committer.email + ">"), (.commit.message | gsub("\n"; "\\n"))] | @tsv'
 
 fail=0
