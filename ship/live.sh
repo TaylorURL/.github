@@ -4,8 +4,51 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 
+address=$(gh api "repos/$REPO" --jq '.homepage // ""')
+
+load_site() {
+  if [ -z "$address" ]; then
+    echo "The repo names no homepage, so there is no address to load."
+    exit 0
+  fi
+  export SMOKE_MODULES=${SMOKE_MODULES:-${RUNNER_TEMP:-/tmp}/ship-smoke}
+  npm install --prefix "$SMOKE_MODULES" --no-save --no-audit --no-fund --silent playwright-core@1.48.2
+  node "$here/smoke.mjs" --url "$address"
+}
+
+# Some hosts file a commit status for the build and no deployment record at all.
+host_status() {
+  gh api "repos/$REPO/commits/$SHA/status" --jq '
+    [.statuses[] | select(.context | test("vercel|netlify|cloudflare|pages|render|railway|fly|amplify|heroku"; "i"))]
+    | sort_by(.updated_at) | last | .state // ""'
+}
+
 if [ "$(gh api "repos/$REPO/deployments?per_page=1" --jq length)" = "0" ]; then
-  echo "This repo deploys nowhere, so main moving is the whole release."
+  if [ -z "$address" ]; then
+    echo "This repo deploys nowhere, so main moving is the whole release."
+    exit 0
+  fi
+  if ! state=$(host_status 2>/dev/null) || [ -z "$state" ]; then
+    echo "This repo records no deployment and no host filed a commit status for ${SHA:0:8}, so main moving is the whole release."
+    exit 0
+  fi
+  # Fifteen minutes for the host's build of this commit to settle, as for a deployment record.
+  waited=0
+  while [ "$state" = "pending" ]; do
+    if [ "$waited" -ge 900 ]; then
+      echo "::error title=ship:deploy::The host's build of ${SHA:0:8} was still pending after fifteen minutes, so the previous build is still live."
+      exit 1
+    fi
+    sleep 15
+    waited=$((waited + 15))
+    state=$(host_status)
+  done
+  if [ "$state" != "success" ]; then
+    echo "::error title=ship:deploy::The host's build of ${SHA:0:8} reported $state. The previous build is still live."
+    exit 1
+  fi
+  echo "The host's build of ${SHA:0:8} succeeded."
+  load_site
   exit 0
 fi
 
@@ -50,11 +93,4 @@ while :; do
 done
 echo "Production deployment of ${SHA:0:8} succeeded."
 
-address=$(gh api "repos/$REPO" --jq '.homepage // ""')
-if [ -z "$address" ]; then
-  echo "The repo names no homepage, so there is no address to load."
-  exit 0
-fi
-export SMOKE_MODULES=${SMOKE_MODULES:-${RUNNER_TEMP:-/tmp}/ship-smoke}
-npm install --prefix "$SMOKE_MODULES" --no-save --no-audit --no-fund --silent playwright-core@1.48.2
-node "$here/smoke.mjs" --url "$address"
+load_site
