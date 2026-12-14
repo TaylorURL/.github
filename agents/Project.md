@@ -36,6 +36,13 @@
 - `attribution.sh` refuses AI attribution on both pull requests and pushes. A bare `[bot]` passes;
   only named vendors are matched.
 
+## Undone landings
+
+- `undone.sh` refuses a pull request whose test merge puts a file back the way it was before one of
+  main's newest 30 commits from the last 14 days changed it. Deleted files and files `.gitattributes`
+  marks `linguist-generated` are skipped. Naming the undone commit's short sha or pull request
+  number in the title, body or a commit message passes it, as `git revert` does.
+
 ## Org page
 
 - `profile/README.md` is the page at github.com/TaylorURL. It stays where GitHub needs it.

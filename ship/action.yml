@@ -47,6 +47,18 @@ runs:
         AFTER: ${{ github.sha }}
       run: bash "$GITHUB_ACTION_PATH/attribution.sh"
 
+    # The test merge is checked out, so what it would land is compared with recent main.
+    - name: No undone landings
+      if: ${{ github.event_name == 'pull_request' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        PR_TITLE: ${{ github.event.pull_request.title }}
+        PR_BODY: ${{ github.event.pull_request.body }}
+      run: bash "$GITHUB_ACTION_PATH/undone.sh"
+
     - name: Build and load the site
       if: ${{ github.event_name != 'push' }}
       shell: bash
