@@ -32,11 +32,12 @@ if [ "$(gh api "repos/$REPO/deployments?per_page=1" --jq length)" = "0" ]; then
     echo "This repo records no deployment and no host filed a commit status for ${SHA:0:8}, so main moving is the whole release."
     exit 0
   fi
-  # Fifteen minutes for the host's build of this commit to settle, as for a deployment record.
+  # A status covers the queue as well as the build, and these hosts have taken past a quarter of an
+  # hour on a site of a few pages, so this waits longer than a deployment record is given to settle.
   waited=0
   while [ "$state" = "pending" ]; do
-    if [ "$waited" -ge 900 ]; then
-      echo "::error title=ship:deploy::The host's build of ${SHA:0:8} was still pending after fifteen minutes, so the previous build is still live."
+    if [ "$waited" -ge 1500 ]; then
+      echo "::error title=ship:deploy::The host's build of ${SHA:0:8} was still pending after twenty-five minutes, so the previous build is still live."
       exit 1
     fi
     sleep 15
