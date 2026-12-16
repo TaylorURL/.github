@@ -60,11 +60,44 @@ state() {
   gh api "repos/$REPO/deployments/$1/statuses?per_page=1" --jq '.[0].state // "pending"'
 }
 
+# A host builds the commit it is told about and nothing says it builds every one: a push that
+# another push overtakes can go unbuilt, and then no deployment of it is ever filed. What is on
+# main is the release, so a commit a production deployment already carries is live whether or not
+# it was built under its own name. This answers with the carrying commit, or with nothing.
+carried_by() {
+  local list id deployed
+  list=${RUNNER_TEMP:-/tmp}/ship-production-deployments
+  gh api "repos/$REPO/deployments?per_page=100" \
+    --jq '.[] | select(.environment | startswith("Production")) | "\(.id) \(.sha)"' |
+    awk '!seen[$2]++ && ++kept <= 20' >"$list"
+  while read -r id deployed; do
+    [ "$deployed" = "$SHA" ] && continue
+    case "$(state "$id")" in
+      # inactive is a deployment a later one has since replaced, and it reached production to be
+      # replaced at all. Anything still pending or failed never carried this commit anywhere.
+      success | inactive) ;;
+      *) continue ;;
+    esac
+    case "$(gh api "repos/$REPO/compare/$SHA...$deployed" --jq '.status' 2>/dev/null)" in
+      ahead | identical)
+        echo "$deployed"
+        return 0
+        ;;
+    esac
+  done <"$list"
+  return 1
+}
+
 # Five minutes for a deployment to appear, fifteen for every one to settle.
 waited=0
 until [ -n "$(ids)" ]; do
   if [ "$waited" -ge 300 ]; then
-    echo "::error title=ship:deploy::No production deployment of ${SHA:0:8} appeared within five minutes, so it merged and did not ship."
+    if carrier=$(carried_by); then
+      echo "No production deployment of ${SHA:0:8} was filed, and the production deployment of ${carrier:0:8} carries it, so it is live."
+      load_site
+      exit 0
+    fi
+    echo "::error title=ship:deploy::No production deployment of ${SHA:0:8} appeared within five minutes and nothing in production carries it, so it merged and did not ship."
     exit 1
   fi
   sleep 10
