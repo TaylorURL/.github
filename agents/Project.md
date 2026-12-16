@@ -21,7 +21,9 @@
 ## What a push to main must prove
 
 - `live.sh` waits 5 minutes for the host's production deployment of that commit to appear and 15
-  for it to settle. None appearing fails; a repo that has never deployed passes.
+  for it to settle. Where none is ever filed, a production deployment that reached the site and
+  carries this commit counts instead, because main's head is the release; nothing in production
+  carrying it fails. A repo that has never deployed passes.
 
 ## How a page is judged
 
