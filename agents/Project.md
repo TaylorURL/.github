@@ -45,6 +45,13 @@
   marks `linguist-generated` are skipped. Naming the undone commit's short sha or pull request
   number in the title, body or a commit message passes it, as `git revert` does.
 
+## Private details
+
+- `leaks.mjs` runs on pull requests to public repos only. It refuses added lines holding a secret, a
+  private network address, a personal email or a phone number. A value `main` already
+  holds passes. A business's own published phone or email is listed under `public` in `.ship.json`.
+- It prints the place and the kind, never the value: Actions logs on a public repo are public.
+
 ## Org page
 
 - `profile/README.md` is the page at github.com/TaylorURL. It stays where GitHub needs it.

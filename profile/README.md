@@ -40,7 +40,6 @@ More in the [portfolio](https://www.taylorurl.com/portfolio).
 - [DomeBreak](https://domebreak.com) ([code](https://github.com/TaylorURL/domebreak-com)): a real-time missile strategy game on the real world map, played as a desktop app
 - [TireTracker](https://www.tiretracker.app): service records for commercial tire shops and the fleets they work on, and it works offline in the shop
 - [split-rail](https://github.com/TaylorURL/split-rail): the "Built by TaylorURL" footer bar on the client sites
-- [Resourcing Humans](https://resourced.careers): grades employers A to F on how they treat the people who apply, read off their own job boards and application forms
 
 </details>
 
