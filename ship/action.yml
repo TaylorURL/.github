@@ -1,5 +1,5 @@
 name: Ship
-description: The one check every repo runs. On a pull request it refuses AI attribution and leaked private details, builds, and loads the built site. On main it proves the commit went live.
+description: The one check every repo runs. On a pull request it refuses AI attribution, leaked private details and whole-row queries, builds, and loads the built site. On main it proves the commit went live.
 
 inputs:
   token:
@@ -63,6 +63,11 @@ runs:
       if: ${{ github.event_name == 'pull_request' && !github.event.repository.private }}
       shell: bash
       run: node "$GITHUB_ACTION_PATH/leaks.mjs"
+
+    - name: No whole-row queries
+      if: ${{ github.event_name == 'pull_request' }}
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/rows.mjs"
 
     - name: Build and load the site
       if: ${{ github.event_name != 'push' }}

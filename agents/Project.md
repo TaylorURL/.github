@@ -52,6 +52,11 @@
   holds passes. A business's own published phone or email is listed under `public` in `.ship.json`.
 - It prints the place and the kind, never the value: Actions logs on a public repo are public.
 
+## Whole-row queries
+
+- `rows.mjs` runs on pull requests. It refuses an added Supabase query that selects every column. One
+  chained to an insert, update, upsert or delete passes, and so does a query `main` already holds.
+
 ## Org page
 
 - `profile/README.md` is the page at github.com/TaylorURL. It stays where GitHub needs it.
