@@ -1,5 +1,5 @@
 name: Ship
-description: The one check every repo runs. On a pull request it refuses AI attribution, builds, and loads the built site. On main it proves the commit went live.
+description: The one check every repo runs. On a pull request it refuses AI attribution and leaked private details, builds, and loads the built site. On main it proves the commit went live.
 
 inputs:
   token:
@@ -58,6 +58,11 @@ runs:
         PR_TITLE: ${{ github.event.pull_request.title }}
         PR_BODY: ${{ github.event.pull_request.body }}
       run: bash "$GITHUB_ACTION_PATH/undone.sh"
+
+    - name: Nothing private
+      if: ${{ github.event_name == 'pull_request' && !github.event.repository.private }}
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/leaks.mjs"
 
     - name: Build and load the site
       if: ${{ github.event_name != 'push' }}
