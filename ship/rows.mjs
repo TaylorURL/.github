@@ -7,7 +7,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 30 });
-const QUERY = /\.from\(\s*(['"`])(\w+)\1\s*\)((?:(?!\.from\()[\s\S]){0,300}?)\.select\(\s*(?:(['"`])\*\4\s*)?[,)]/g;
+const QUERY = /\.from\(\s*(['"`])(\w+)\1\s*\)((?:(?!\.from\()[\s\S]){0,300}?)\.select\(\s*(?:\)|(['"`])\*\s*(?:,|\4))/g;
 const WRITE = /\.(insert|update|upsert|delete)\(/;
 
 const base = git("cat-file", "-p", "HEAD").match(/^parent (\w+)/m)?.[1];
