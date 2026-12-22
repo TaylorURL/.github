@@ -7,7 +7,7 @@ Websites and web apps for businesses around Houston. Run by [Trenton Taylor](htt
 [taylorurl.com](https://www.taylorurl.com) · [Start a project](https://www.taylorurl.com/start)
 
 <details>
-<summary>Work</summary>
+<summary>Client work</summary>
 
 | Site | What it is | Code |
 | :--- | :--- | :--- |
@@ -34,11 +34,12 @@ Websites and web apps for businesses around Houston. Run by [Trenton Taylor](htt
 More in the [portfolio](https://www.taylorurl.com/portfolio).
 
 <details>
-<summary>Other projects</summary>
+<summary>Side projects</summary>
 
 - [taylorurl-com](https://github.com/TaylorURL/taylorurl-com): the studio's own website, [taylorurl.com](https://www.taylorurl.com)
 - [DomeBreak](https://domebreak.com) ([code](https://github.com/TaylorURL/domebreak-com)): a real-time missile strategy game on the real world map, played as a desktop app
 - [TireTracker](https://www.tiretracker.app): service records for commercial tire shops and the fleets they work on, and it works offline in the shop
+- [Sunday](https://github.com/bradley-t-t/sunday): a voice assistant for one house. Say "Sunday" to a speaker cube, the Mac or the iPhone and it answers out loud. Speech runs on local models on a Raspberry Pi, and Claude Code there does the thinking
 - [split-rail](https://github.com/TaylorURL/split-rail): the "Built by TaylorURL" footer bar on the client sites
 
 </details>
