@@ -38,8 +38,8 @@ More in the [portfolio](https://www.taylorurl.com/portfolio).
 
 - [taylorurl-com](https://github.com/TaylorURL/taylorurl-com): the studio's own website, [taylorurl.com](https://www.taylorurl.com)
 - [DomeBreak](https://domebreak.com) ([code](https://github.com/TaylorURL/domebreak-com)): a real-time missile strategy game on the real world map, played as a desktop app
-- [TireTracker](https://www.tiretracker.app): service records for commercial tire shops and the fleets they work on, and it works offline in the shop
 - [Sunday](https://github.com/bradley-t-t/sunday): a voice assistant for one house. Say "Sunday" to a speaker cube, the Mac or the iPhone and it answers out loud. Speech runs on local models on a Raspberry Pi, and Claude Code there does the thinking
+- [Syntax](https://github.com/bradley-t-t/syntax): a native text editor for the Mac, written in Swift on AppKit. tree-sitter grammars color each language, folders open in a sidebar, and Markdown shows as a formatted page through swift-cmark
 - [.shared](https://github.com/TaylorURL/.shared): the elements the client sites have in common, such as the "Built by TaylorURL" footer bar
 
 </details>
