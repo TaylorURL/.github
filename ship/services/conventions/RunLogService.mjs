@@ -7,6 +7,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { FOLDER, LOG, LOGBOOK, OLD_SETTINGS, SETTINGS, settingsPath } from '../../utils/conventions/SettingsUtility.mjs'
 import { dueFiles, fingerprint, hashOf, isRead, isSealed, sealed } from '../../utils/conventions/RunLogUtility.mjs'
 import { changedLines, markRule, readStandard } from './StandardService.mjs'
+import { updateStats } from './StatsService.mjs'
 
 const RUNS = 50
 const DECISIONS = 100
@@ -126,9 +127,8 @@ const readBefore = ({ repo, git }, texts) => {
   return { before, nowAt, keptBefore: { ...cfg.keepWhy, ...cfg.longWhy } }
 }
 
-// Records a run from its folder: judged.txt (one path a line), shared-state.md and decisions.md (subject: reason).
-// A file due before the branch and not in judged.txt stays unread, so the next run lists it again. What the branch
-// itself changed counts as read, because the reviewer reads the whole diff.
+// Records a run from its folder. A file due before the branch and not in judged.txt stays unread, so the next run
+// lists it again. What the branch itself changed counts as read, because the reviewer reads the whole diff.
 export const writeRunLog = (scope, skillFolder, runFolder, breaks) => {
   const { rules, unmarked } = readStandard(skillFolder)
   if (unmarked.length) return refuseUnmarked(skillFolder, unmarked)
@@ -202,13 +202,11 @@ const recordMiss = (repo, rule, path, why, statsPath) => {
   format(repo)
   console.log(`the next run here reads ${again ? `every file for ${rule}` : path} again`)
   if (!statsPath) return
-  const stats = readJson(statsPath, { records: 0, rules: {}, sizes: {} })
   let name = basename(repo)
   try {
     name = basename(execFileSync('git', ['-C', repo, 'remote', 'get-url', 'origin'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(), '.git')
   } catch {}
-  const repos = ((stats.misses ??= {})[rule] = [...new Set([...(stats.misses[rule] ?? []), name])])
-  save(statsPath, stats)
+  const repos = updateStats(statsPath, (stats) => ((stats.misses ??= {})[rule] = [...new Set([...(stats.misses[rule] ?? []), name])]))
   if (repos.length >= REPOS_TO_RECHECK) console.log(`${rule} was missed in ${repos.join(' and ')}: make the rule plainer, then mark it "meaning" so every repo is read for it again`)
 }
 
@@ -222,11 +220,7 @@ export const correctLog = (argv) => {
       if (!skillFolder) throw new Error('--rule runs through check.mjs')
       const [rule, kind] = argv.slice(at('--rule') + 1)
       const version = markRule(skillFolder, rule, kind)
-      const stats = readJson(statsPath, null)
-      if (kind === 'meaning' && stats?.misses?.[rule]) {
-        delete stats.misses[rule]
-        save(statsPath, stats)
-      }
+      if (kind === 'meaning') updateStats(statsPath, (stats) => delete stats.misses?.[rule])
       console.log(`${rule} is at version ${version}`)
       return 0
     }

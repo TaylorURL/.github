@@ -13,7 +13,7 @@
 //   --miss   take back a rule's record in this repo. --rule says whether a change to a rule was its wording or its meaning.
 //   --src, --entry, and --acronyms, --names, --keep (text files, one per line) add to the config.
 // Exit code: 0 when the count is 0, 1 when it isn't, 2 when it has no source folder to check.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { checkComments } from './CommentService.mjs'
 import { checkLayout, checkUnlisted } from './LayoutService.mjs'
@@ -23,6 +23,7 @@ import { readmeRules } from './ReadmeService.mjs'
 import { readRepoScope } from './RepoScopeService.mjs'
 import { checkRunLog, correctLog, printTodo, writeRunLog } from './RunLogService.mjs'
 import { checkSites } from './SiteService.mjs'
+import { updateStats } from './StatsService.mjs'
 
 const RULES = ['repo-name', 'site-address', 'site-icon', 'migration', 'test-place', 'test-subject', 'src-missing', 'file-long', 'class-long', 'folder-case', 'catch-all', 'file-case', 'acronym', 'suffix', 'no-layer', 'hook-place', 'layer', 'comment-person', 'comment-history', 'comment-instruction', 'comment-banner', 'agents-place', 'md-place', 'md-name', 'md-long', 'md-person', 'md-history', 'md-filler', 'md-decoration', 'readme-missing', 'readme-shape', 'log-broken', 'settings-twice']
 // The live home page's icon can't change until a landing does.
@@ -54,29 +55,29 @@ const noSource = roots.length === 0
 const notes = [...siteNotes, ...badgeNotes, ...lengthNotes]
 if (recordKind && statsPath) {
   const here = dirname(resolve(statsPath))
-  const stats = existsSync(statsPath) ? JSON.parse(readFileSync(statsPath, 'utf8')) : { records: 0, rules: {}, sizes: {} }
-  stats.records++
-  for (const r of RULES) {
-    const e = (stats.rules[r] ??= { fired: 0, quiet: 0 })
-    if (found.some((v) => v.rule === r)) (e.fired++, (e.quiet = 0))
-    else e.quiet++
-    if (e.quiet >= 10) notes.push(`quiet for ${e.quiet} records: ${r}`)
-  }
-  if (recordKind === 'run') {
-    const lines = (f) => (existsSync(join(here, f)) ? readFileSync(join(here, f), 'utf8').split('\n') : [])
-    const now = {
-      'skill lines': lines('SKILL.md').length,
-      lessons: lines('lessons.md').filter((l) => l.startsWith('- ')).length,
-      rules: RULES.length,
-      'kept paths': keep.length,
+  updateStats(statsPath, (stats) => {
+    stats.records++
+    for (const r of RULES) {
+      const e = (stats.rules[r] ??= { fired: 0, quiet: 0 })
+      if (found.some((v) => v.rule === r)) (e.fired++, (e.quiet = 0))
+      else e.quiet++
+      if (e.quiet >= 10) notes.push(`quiet for ${e.quiet} records: ${r}`)
     }
-    for (const [k, v] of Object.entries(now)) {
-      const was = stats.sizes[k]
-      notes.push(`${k}: ${v}${was === undefined ? '' : ` (${v - was >= 0 ? '+' : ''}${v - was} since last run)`}`)
+    if (recordKind === 'run') {
+      const lines = (f) => (existsSync(join(here, f)) ? readFileSync(join(here, f), 'utf8').split('\n') : [])
+      const now = {
+        'skill lines': lines('SKILL.md').length,
+        lessons: lines('lessons.md').filter((l) => l.startsWith('- ')).length,
+        rules: RULES.length,
+        'kept paths': keep.length,
+      }
+      for (const [k, v] of Object.entries(now)) {
+        const was = stats.sizes[k]
+        notes.push(`${k}: ${v}${was === undefined ? '' : ` (${v - was >= 0 ? '+' : ''}${v - was} since last run)`}`)
+      }
+      stats.sizes = now
     }
-    stats.sizes = now
-  }
-  writeFileSync(statsPath, JSON.stringify(stats, null, 2) + '\n')
+  })
 }
 if (asJson) {
   console.log(JSON.stringify({ repo, roots, guessed, noSource, kept, count: found.length, violations: found }, null, 2))
