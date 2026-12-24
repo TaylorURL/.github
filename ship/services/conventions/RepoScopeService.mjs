@@ -74,7 +74,7 @@ export const readRepoScope = (argv) => {
   }
   const inScope = (rule, path) => {
     if (!changedRef) return true
-    if (['repo-name', 'agents-place', 'site-address', 'site-icon'].includes(rule)) return true // never old mess: every landing checks it
+    if (['repo-name', 'agents-place', 'md-place', 'site-address', 'site-icon'].includes(rule)) return true // never old mess: every landing checks it
     if (rule === 'md-long') return addedFiles.has(path) || addedLines.has(path)
     const line = path.match(/^(.*):(\d+)$/)
     if (line) {
@@ -100,7 +100,8 @@ export const readRepoScope = (argv) => {
   const found = []
   const add = (rule, path, fix) => {
     if (!inScope(rule, path)) return
-    if (isKept(path)) repoScope.kept++
+    // A repo can't excuse its own stray MD file, so its keep list doesn't reach this rule.
+    if (isKept(path) && rule !== 'md-place') repoScope.kept++
     else found.push({ rule, path, fix })
   }
   const repoScope = {
