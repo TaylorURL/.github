@@ -9,7 +9,7 @@
 //   --changed <ref>  count only what this branch adds since <ref>: new and renamed files, new comment and MD lines.
 //   --record <kind>  note which rules fired in the --stats file; "run" also prints the sizes of the skill beside it.
 //   --todo   list what changed since the last logged run, and nothing else; --run keeps the list for --log. Exit code 4: a rule's change is unmarked.
-//   --log    count, then record in conventions/ what the run read.
+//   --log    count, then record in .conventions/ what the run read.
 //   --miss   take back a rule's record in this repo. --rule says whether a change to a rule was its wording or its meaning.
 //   --src, --entry, and --acronyms, --names, --keep (text files, one per line) add to the config.
 // Exit code: 0 when the count is 0, 1 when it isn't, 2 when it has no source folder to check.
