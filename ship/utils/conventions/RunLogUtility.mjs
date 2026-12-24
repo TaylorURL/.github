@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto'
 import { posix } from 'node:path'
 import { CODE, stemOf, testSubject } from './FileNameUtility.mjs'
+import { FOLDER } from './SettingsUtility.mjs'
 
 const MD = /\.(md|markdown)$/i
 const SCRIPT = /\.(sh|bash|zsh|sql)$/
@@ -23,7 +24,7 @@ export const KEPT_RULE = 'what-stays-as-it-is'
 export const hashOf = (text) => createHash('sha256').update(text).digest('hex').slice(0, 12)
 export const fingerprint = (text) => hashOf(text.replace(/\r\n/g, '\n'))
 export const isRead = (path, text) =>
-  !NOT_READ.test(path) && !path.startsWith('conventions/') && (CODE.test(path) || SCRIPT.test(path) || MD.test(path) || text.startsWith('#!'))
+  !NOT_READ.test(path) && !path.startsWith(`${FOLDER}/`) && (CODE.test(path) || SCRIPT.test(path) || MD.test(path) || text.startsWith('#!'))
 
 // The seal covers the parsed log, so a formatter can't break it and a hand edit or a bad merge does.
 const sealOf = ({ seal, ...log }) => hashOf(JSON.stringify(log))

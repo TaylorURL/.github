@@ -37,9 +37,9 @@ if (!base) {
 if (!holds(base)) git('fetch', '--no-tags', '--quiet', '--depth=1', 'origin', base)
 
 if (!settingsPath(existsSync)) {
-  if (settingsPath((p) => blobAt(base, p))) fail('This pull request deletes conventions/conventions.json, which says what the conventions check reads. Put it back.')
-  if (process.env.PRIVATE !== 'true') fail('This repo has no conventions/conventions.json. Run /conventions on it, then land.')
-  console.log('::notice title=ship:conventions::This private repo has no conventions/conventions.json, so the file conventions were not checked.')
+  if (settingsPath((p) => blobAt(base, p))) fail('This pull request deletes .conventions/conventions.json, which says what the conventions check reads. Put it back.')
+  if (process.env.PRIVATE !== 'true') fail('This repo has no .conventions/conventions.json. Run /conventions on it, then land.')
+  console.log('::notice title=ship:conventions::This private repo has no .conventions/conventions.json, so the file conventions were not checked.')
   process.exit(0)
 }
 if (restoresMain(base)) {
@@ -49,7 +49,7 @@ if (restoresMain(base)) {
 
 const checker = join(dirname(fileURLToPath(import.meta.url)), 'ConventionsCheckService.mjs')
 const run = spawnSync('node', [checker, '.', '--changed', base, '--json'], { encoding: 'utf8', maxBuffer: 1 << 28 })
-if (run.status === 2) fail('No source folder was checked. List every folder that holds code under src in conventions/conventions.json.')
+if (run.status === 2) fail('No source folder was checked. List every folder that holds code under src in .conventions/conventions.json.')
 let count
 try {
   count = JSON.parse(run.stdout)

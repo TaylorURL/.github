@@ -2,7 +2,7 @@
 // Counts the hard breaks of the file conventions in a repo, in any language, MD files included. Changes nothing in the repo.
 // Usage: node ConventionsCheckService.mjs [repo] [--changed <ref>] [--record run|gate --stats <file>] [--json]
 //        node ConventionsCheckService.mjs [repo] --todo [--run <run folder>] | --log <run folder> | --miss <rule> <path> <why> | --rule <rule> wording|meaning, each with --stats <file>
-//   The repo's conventions/conventions.json says what to check:
+//   The repo's .conventions/conventions.json says what to check:
 //     { "src": [folders of product code], "entry": [start-up files], "acronyms": [], "names": [],
 //       "keep": [paths left alone], "keepWhy": { path: proof }, "longWhy": { path: proof it can't be split },
 //       "business": "its public name" }
@@ -100,11 +100,11 @@ if (asJson) {
     console.log(`\n${rule} (${list.length})`)
     for (const v of list) console.log(`  ${v.path}  ->  ${v.fix}`)
   }
-  console.log(`\nsource folders: ${roots.join(', ') || 'none'}${guessed ? ' (guessed; set src in conventions/conventions.json)' : ''}`)
+  console.log(`\nsource folders: ${roots.join(', ') || 'none'}${guessed ? ' (guessed; set src in .conventions/conventions.json)' : ''}`)
   if (kept) console.log(`kept by the keep list: ${kept}`)
   if (changedRef) console.log(`counted only what was added since ${changedRef}`)
   for (const n of notes) console.log(n)
-  if (noSource) console.log('NO SOURCE FOLDER CHECKED. This count means nothing; list every folder that holds the product\'s code under src in conventions/conventions.json.')
+  if (noSource) console.log('NO SOURCE FOLDER CHECKED. This count means nothing; list every folder that holds the product\'s code under src in .conventions/conventions.json.')
   console.log(`violations: ${found.length}`)
 }
 if (scope.wantsLog && !noSource) {

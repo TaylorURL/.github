@@ -1,4 +1,4 @@
-// Reads a repo, its conventions/conventions.json and what a branch adds, and collects the breaks the rules find.
+// Reads a repo, its .conventions/conventions.json and what a branch adds, and collects the breaks the rules find.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'

@@ -149,6 +149,6 @@ export const checkLayout = ({ files, roots, guessed, entries, isKept, origin, AC
 export const checkUnlisted = ({ changedRef, addedFiles, found }, unlisted) => {
   for (const [folder, code] of unlisted) {
     if (changedRef && !code.some((f) => addedFiles.has(f))) continue
-    found.push({ rule: 'src-missing', path: folder, fix: `holds ${code.length} code file${code.length === 1 ? '' : 's'} src leaves out, such as ${code[0]}; list its folder under src in conventions/conventions.json` })
+    found.push({ rule: 'src-missing', path: folder, fix: `holds ${code.length} code file${code.length === 1 ? '' : 's'} src leaves out, such as ${code[0]}; list its folder under src in .conventions/conventions.json` })
   }
 }
