@@ -141,7 +141,8 @@ export const writeRunLog = (scope, skillFolder, breaks) => {
   const before = viewBefore(scope, now)
   const names = { ...todo.names, ...Object.fromEntries(before.wasAt) }
   const onMain = (path) => names[path] ?? path
-  for (const path of linesOf(runFolder, 'judged.txt')) {
+  const judged = linesOf(runFolder, 'judged.txt')
+  for (const path of judged) {
     const was = onMain(path)
     if (was in todo.files) todo.read[was] = { record: todo.files[was], main: todo.mains[was], rules: todo.rules }
     if (path in todo.kept) todo.proved[path] = todo.kept[path]
@@ -154,6 +155,11 @@ export const writeRunLog = (scope, skillFolder, breaks) => {
   const old = Object.fromEntries(Object.entries(statesNow(statesOf(log), log, now.texts)).map(([name, s]) => [name, { ...s, writers: s.writers.map(nowPath).filter((path) => files.includes(path)) }]))
   const states = Object.fromEntries(Object.entries({ ...old, ...listed }).filter(([, s]) => s.writers.length))
   const records = recordsOf({ ...now, states })
+  // The spot-check is the only way a file the log passed wrongly is read again, so no run is logged without it.
+  const spotted = new Set([...(todo.spotted ?? []), ...(todo.sample ?? []).filter((path) => judged.some((p) => onMain(p) === onMain(path)))])
+  const unspotted = (todo.sample ?? []).filter((path) => !spotted.has(path) && nowPath(path) in records)
+  if (unspotted.length) throw new Error(`the spot-check is not read: ${unspotted.join(', ')}. Read each by every rule, take back any break with --miss, and add it to judged.txt`)
+  todo.spotted = [...spotted]
   // A list of a state's writers holds only while each of them is as it was when the run read them.
   const at = existsSync(statePath) ? statSync(statePath).mtimeMs : 0
   const listing = todo.listing?.at === at ? todo.listing : { at, files: todo.files }
@@ -188,7 +194,7 @@ export const writeRunLog = (scope, skillFolder, breaks) => {
   const misses = open.map((miss) => (miss.path ? { ...miss, path: nowPath(miss.path) } : miss)).filter((miss) => !miss.path || miss.path in records || miss.path in kept)
   save(join(repo, LOG), sealed({ ran: today(), rules: versions, files: final, states: written, kept: proved, misses }))
   const count = left.size + proofsLeft.length
-  addToBook(repo, runFolder, { ran: today(), read: Object.keys(todo.read).length + Object.keys(todo.proved).length, skipped: todo.skipped, left: count })
+  addToBook(repo, runFolder, { ran: today(), read: Object.keys(todo.read).length + Object.keys(todo.proved).length, skipped: todo.skipped, spotted: spotted.size, left: count })
   format(repo)
 
   const due = Object.fromEntries([...left].map(([path, by]) => [path, { why: ['left unread'], rules: [...by] }]))
