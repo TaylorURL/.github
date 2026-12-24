@@ -1,21 +1,22 @@
-// Reads a repo, its .conventions.json and what a branch adds, and collects the breaks the rules find.
+// Reads a repo, its conventions/conventions.json and what a branch adds, and collects the breaks the rules find.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { trim, under } from '../../utils/conventions/FileNameUtility.mjs'
+import { settingsPath } from '../../utils/conventions/SettingsUtility.mjs'
 
 // Takes the command's arguments. Returns the repo's files, settings and scope, and `add`, which records one break.
 export const readRepoScope = (argv) => {
-  const flags = { src: [], keep: [], entry: [], acronyms: [], names: [], changed: [], record: [], stats: [] }
+  const flags = { src: [], keep: [], entry: [], acronyms: [], names: [], changed: [], record: [], stats: [], log: [] }
   const rest = []
   for (let i = 0; i < argv.length; i++) {
-    if (['--src', '--keep', '--entry', '--acronyms', '--names', '--changed', '--record', '--stats'].includes(argv[i])) flags[argv[i].slice(2)].push(argv[++i])
+    if (['--src', '--keep', '--entry', '--acronyms', '--names', '--changed', '--record', '--stats', '--log'].includes(argv[i])) flags[argv[i].slice(2)].push(argv[++i])
     else rest.push(argv[i])
   }
   const asJson = rest.includes('--json')
   const repo = resolve(rest.find((a) => !a.startsWith('--')) ?? '.')
-  const cfgPath = join(repo, '.conventions.json')
-  const cfg = existsSync(cfgPath) ? JSON.parse(readFileSync(cfgPath, 'utf8')) : {}
+  const cfgPath = settingsPath((p) => existsSync(join(repo, p)))
+  const cfg = cfgPath ? JSON.parse(readFileSync(join(repo, cfgPath), 'utf8')) : {}
   // A setting's values: lines of the text files given by flag, plus the config's list.
   const listOf = (flagFiles, key) =>
     flagFiles
@@ -104,7 +105,7 @@ export const readRepoScope = (argv) => {
   }
   const repoScope = {
     repo, files, cfg, git, origin, roots, guessed, entries, keep, isKept, changedRef, baseCommit, addedFiles, addedLines, inScope, ACRONYMS, found, add,
-    kept: 0, asJson, recordKind: flags.record[0], statsPath: flags.stats[0], names: listOf(flags.names, 'names'),
+    kept: 0, asJson, recordKind: flags.record[0], statsPath: flags.stats[0], runFolder: flags.log[0], wantsTodo: rest.includes('--todo'), names: listOf(flags.names, 'names'),
   }
   return repoScope
 }
