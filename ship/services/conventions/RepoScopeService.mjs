@@ -7,10 +7,10 @@ import { settingsPath } from '../../utils/conventions/SettingsUtility.mjs'
 
 // Takes the command's arguments. Returns the repo's files, settings and scope, and `add`, which records one break.
 export const readRepoScope = (argv) => {
-  const flags = { src: [], keep: [], entry: [], acronyms: [], names: [], changed: [], record: [], stats: [], log: [] }
+  const flags = { src: [], keep: [], entry: [], acronyms: [], names: [], changed: [], record: [], stats: [], log: [], run: [] }
   const rest = []
   for (let i = 0; i < argv.length; i++) {
-    if (['--src', '--keep', '--entry', '--acronyms', '--names', '--changed', '--record', '--stats', '--log'].includes(argv[i])) flags[argv[i].slice(2)].push(argv[++i])
+    if (['--src', '--keep', '--entry', '--acronyms', '--names', '--changed', '--record', '--stats', '--log', '--run'].includes(argv[i])) flags[argv[i].slice(2)].push(argv[++i])
     else rest.push(argv[i])
   }
   const asJson = rest.includes('--json')
@@ -106,7 +106,7 @@ export const readRepoScope = (argv) => {
   }
   const repoScope = {
     repo, files, cfg, git, origin, roots, guessed, entries, keep, isKept, changedRef, baseCommit, addedFiles, addedLines, inScope, ACRONYMS, found, add,
-    kept: 0, asJson, recordKind: flags.record[0], statsPath: flags.stats[0], runFolder: flags.log[0], wantsTodo: rest.includes('--todo'), names: listOf(flags.names, 'names'),
+    kept: 0, asJson, recordKind: flags.record[0], statsPath: flags.stats[0], runFolder: flags.log[0] ?? flags.run[0], wantsLog: flags.log.length > 0, wantsTodo: rest.includes('--todo'), names: listOf(flags.names, 'names'),
   }
   return repoScope
 }

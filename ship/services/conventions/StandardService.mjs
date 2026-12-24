@@ -1,15 +1,17 @@
 // Keeps rules.json beside SKILL.md: each rule of the standard, its version, and the words that version was given for.
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { updateShared } from './SharedFileService.mjs'
 
 const slugOf = (heading) => heading.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
-// The standard's sections as SKILL.md has them now: rule -> text.
+// The standard's sections as SKILL.md has them now: rule -> text. With none found, nothing could be due, so it refuses.
 const readSections = (skillFolder) => {
-  const path = join(skillFolder, 'SKILL.md')
-  if (!existsSync(path)) return {}
-  const standard = readFileSync(path, 'utf8').split(/^## The standard$/m)[1]?.split(/^## /m)[0] ?? ''
-  return Object.fromEntries(standard.split(/^### /m).slice(1).map((part) => {
+  const path = join(skillFolder ?? '', 'SKILL.md')
+  const text = skillFolder && existsSync(path) ? readFileSync(path, 'utf8') : ''
+  const parts = (text.split(/^## The standard$/m)[1]?.split(/^## /m)[0] ?? '').split(/^### /m).slice(1)
+  if (!parts.length) throw new Error(`no rule of the standard was found in ${path}; run this through check.mjs`)
+  return Object.fromEntries(parts.map((part) => {
     const [heading, ...body] = part.split('\n')
     return [slugOf(heading), body.join('\n').trim()]
   }))
@@ -35,15 +37,15 @@ export const changedLines = (skillFolder, rule) => {
 }
 
 // Records what a change to a rule was. "wording" keeps its version; "meaning" raises it, so every repo reads for it again.
+// A rule taken out keeps its entry, so one put back later never reuses an old version. Returns the version.
 export const markRule = (skillFolder, rule, kind) => {
   const sections = readSections(skillFolder)
   if (!(rule in sections)) throw new Error(`no rule called ${rule}; the rules are ${Object.keys(sections).join(', ')}`)
   if (!['wording', 'meaning'].includes(kind)) throw new Error('say "wording" or "meaning"')
-  const marked = readMarked(skillFolder)
-  const version = marked[rule] ? marked[rule].version + (kind === 'meaning' ? 1 : 0) : 1
-  const next = Object.fromEntries(Object.keys(sections).filter((r) => r === rule || marked[r]).map((r) => [r, r === rule ? { version, text: sections[r] } : marked[r]]))
-  const path = join(skillFolder, 'rules.json')
-  writeFileSync(`${path}.new`, JSON.stringify(next, null, 2) + '\n')
-  renameSync(`${path}.new`, path)
-  return version
+  return updateShared(join(skillFolder, 'rules.json'), {}, (marked) => {
+    const was = marked[rule]
+    if (was?.text === sections[rule]) throw new Error(`${rule} is already marked for these words, at version ${was.version}`)
+    marked[rule] = { version: was ? was.version + (kind === 'meaning' ? 1 : 0) : 1, text: sections[rule] }
+    return marked[rule].version
+  })
 }
