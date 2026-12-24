@@ -1,11 +1,12 @@
-// Judges MD files: the README aside, each one sits in agents/, instructs an agent, and carries no story, filler or decoration.
+// Judges MD files: the README aside, each one sits in .agents/, instructs an agent, and carries no story, filler or decoration.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PASCAL, wordsOf } from '../../utils/conventions/FileNameUtility.mjs'
 import { PERSON_I, PRONOUN, personPatterns } from '../../utils/conventions/PersonUtility.mjs'
 
 // Every MD file lives here, at the top of the repo, beside the source folders and never inside one.
-const agentsDir = 'agents'
+const agentsDir = '.agents'
+const OLD_DIR = 'agents'
 const MD = /\.(md|markdown)$/i
 const MD_MAX = 150
 const README = 'README.md'
@@ -21,10 +22,10 @@ export const checkMD = ({ repo, files, cfg, names, inScope, ACRONYMS, add }, rea
     if (!MD.test(f)) continue
     const segs = f.split('/')
     const name = segs.pop()
-    const inAgents = segs.join('/') === agentsDir
+    const inAgents = [agentsDir, OLD_DIR].includes(segs.join('/'))
     const readme = f === README
     if (!inAgents && !readme && f !== ORG_PAGE) {
-      if (segs.some((d) => /^agents$/i.test(d))) add('agents-place', f, `move to ${agentsDir}/${name}; the agents folder sits at the top of the repo`)
+      if (segs.some((d) => /^\.?agents$/i.test(d))) add('agents-place', f, `move to ${agentsDir}/${name}; that folder sits at the top of the repo`)
       else add('md-place', f, `the only MD files are ${README} and ${agentsDir}/<Topic>.md: merge what instructs an agent there, make text a program reads or a license a plain text file, and delete the rest`)
       continue
     }

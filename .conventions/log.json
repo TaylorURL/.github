@@ -1,0 +1,66 @@
+{
+  "ran": "2026-12-23",
+  "rules": {
+    "folders": 1,
+    "names": 1,
+    "migrations": 1,
+    "shared-state": 1,
+    "tests": 1,
+    "comments": 1,
+    "md-files": 1,
+    "what-stays-as-it-is": 1
+  },
+  "files": {
+    ".agents/Project.md": "ef7fdd64a115 md-files:111b0a3f5c76",
+    "README.md": "8b8ee6e27f66",
+    "ship/services/conventions/BranchService.mjs": "beed05ada7a9",
+    "ship/services/conventions/CommentService.mjs": "d1356de537f4",
+    "ship/services/conventions/ConventionsCheckService.mjs": "4266c7d3755c shared-state:0482f4067b8d",
+    "ship/services/conventions/ConventionsGateService.mjs": "fb53fd65b7d4",
+    "ship/services/conventions/LayoutService.mjs": "229fab8c0b86",
+    "ship/services/conventions/LengthService.mjs": "60cbd81f4829",
+    "ship/services/conventions/MDService.mjs": "9455c7e5925b",
+    "ship/services/conventions/ReadmeService.mjs": "370bea1337b9",
+    "ship/services/conventions/RepoScopeService.mjs": "a73ee3e70956",
+    "ship/services/conventions/RunLogService.mjs": "a503eab66d6d shared-state:865e3d250a27",
+    "ship/services/conventions/SharedFileService.mjs": "fa8f250660b6 shared-state:66015e187923",
+    "ship/services/conventions/SiteService.mjs": "1fc1f6261574",
+    "ship/services/conventions/StandardService.mjs": "6ac0a42161cc shared-state:63a8084df5a3",
+    "ship/utils/conventions/BadgeUtility.mjs": "5cd985bed10a",
+    "ship/utils/conventions/FileNameUtility.mjs": "c53ec71668b6",
+    "ship/utils/conventions/PersonUtility.mjs": "1c4d4369b48b",
+    "ship/utils/conventions/RunLogUtility.mjs": "6b4e04d8d187",
+    "ship/utils/conventions/SettingsUtility.mjs": "91d41fda2f20"
+  },
+  "states": {
+    "the skill's tally, stats.json": {
+      "writers": "ship/services/conventions/ConventionsCheckService.mjs, ship/services/conventions/RunLogService.mjs, ship/services/conventions/SharedFileService.mjs",
+      "guard": "updateShared holds a lock with an owner over the read and the write",
+      "verdict": "guarded"
+    },
+    "rule versions, rules.json": {
+      "writers": "ship/services/conventions/StandardService.mjs, ship/services/conventions/SharedFileService.mjs",
+      "guard": "updateShared; the hourly sync copies from the Mac mini one way",
+      "verdict": "guarded"
+    },
+    "a repo's run log and logbook": {
+      "writers": "ship/services/conventions/RunLogService.mjs",
+      "guard": "none needed",
+      "verdict": "one writer"
+    }
+  },
+  "kept": {
+    "ship/action.yml": "101d42039756",
+    "ship/caller.yml": "588afda7ee70",
+    "ship/attribution.sh": "609287bf7893",
+    "ship/check.sh": "7d73caa10f5f",
+    "ship/leaks.mjs": "d7c194554903",
+    "ship/live.sh": "217e7e32e974",
+    "ship/rows.mjs": "2f445fd1d23d",
+    "ship/smoke.mjs": "4868c22ec4d5",
+    "ship/undone.sh": "6909ad79d5d9",
+    "profile/README.md": "6aa9bb375dc1"
+  },
+  "misses": [],
+  "seal": "e8c092430b7f"
+}

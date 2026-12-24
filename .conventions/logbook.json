@@ -1,0 +1,15 @@
+{
+  "runs": [
+    {
+      "ran": "2026-12-23",
+      "read": 30,
+      "skipped": 0,
+      "left": 0
+    }
+  ],
+  "decisions": {
+    "ship/services/conventions/ConventionsCheckService.mjs": "the usage block at the top stays, because callers in other repos have only it to go by",
+    "ship/undone.sh": "its header stays at four lines, because it says what the check refuses, what passes it and where it runs"
+  },
+  "misses": []
+}
