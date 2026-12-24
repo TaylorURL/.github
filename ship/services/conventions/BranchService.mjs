@@ -64,7 +64,13 @@ const branchChanges = (repo, base) => {
   }
 }
 
-// Returns main's view as the branch left it, its proofs and run log, the `added` paths, and `wasAt`: a path now -> its path there.
+// A conflict settled with one side's log would drop what --miss wrote in the other, so each commit's log is read.
+const pastLogs = (repo, base) => {
+  const commits = quietly(repo, ['rev-list', '--full-history', `${base}..HEAD`, '--', LOG])?.split('\n').filter(Boolean) ?? []
+  return commits.map((commit) => parsed(quietly(repo, ['show', `${commit}:${LOG}`])))
+}
+
+// Returns main's view as the branch left it, its proofs and run log, every log the branch committed, the `added` paths, and `wasAt`: a path now -> its path there.
 export const viewBefore = ({ repo, files, isKept }, now) => {
   const main = ['origin/HEAD', 'origin/main'].find((ref) => quietly(repo, ['rev-parse', '-q', '--verify', ref]))
   if (!main) throw new Error('origin/main is not here, so what this branch changed cannot be told; run git fetch origin')
@@ -89,5 +95,5 @@ export const viewBefore = ({ repo, files, isKept }, now) => {
   const paths = quietly(repo, ['ls-tree', '-r', '--name-only', '-z', base]).split('\0').filter((path) => path && !path.split('/').includes('node_modules'))
   const read = (path) => (changed.has(path) || !files.includes(path) ? at(path) : (now.texts.get(path) ?? at(path)))
   const settings = settingsPath((path) => paths.includes(path))
-  return { ...viewOf(paths, read, (path) => isKept(path) || isKept(nowAt.get(path) ?? path)), added, wasAt, nowAt, kept: proofsIn(settings && parsed(at(settings))), log: parsed(at(LOG)) }
+  return { ...viewOf(paths, read, (path) => isKept(path) || isKept(nowAt.get(path) ?? path)), added, wasAt, nowAt, kept: proofsIn(settings && parsed(at(settings))), log: parsed(at(LOG)), pastLogs: pastLogs(repo, base) }
 }

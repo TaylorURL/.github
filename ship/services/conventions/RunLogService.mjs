@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
-import { KEPT_RULE, dueFiles, hashOf, isSealed, recordsOf, sampleOf, sealed, statesNow, unreadFiles } from '../../utils/conventions/RunLogUtility.mjs'
+import { KEPT_RULE, dueFiles, hashOf, isSealed, ownPrint, recordsOf, sampleOf, sealed, statesNow, unreadFiles } from '../../utils/conventions/RunLogUtility.mjs'
 import { FOLDER, LOG, LOGBOOK, OLD_SETTINGS, SETTINGS, settingsPath } from '../../utils/conventions/SettingsUtility.mjs'
 import { parsed, proofsIn, viewBefore, viewNow } from './BranchService.mjs'
 import { updateShared } from './SharedFileService.mjs'
@@ -57,6 +57,8 @@ const plain = (due) => Object.fromEntries([...due].map(([path, d]) => [path, { w
 const hashesOf = (kept) => Object.fromEntries(Object.entries(kept).map(([path, proof]) => [path, hashOf(proof)]))
 const linesOut = (paths) => paths.map((path) => `  ${path}`).join('\n')
 
+const missesIn = (logs) => [...new Map(logs.flatMap((log) => trusted(log)?.misses ?? []).map((miss) => [miss.id, miss])).values()]
+
 // A run knows a file by its path on main, so a rename on the branch doesn't lose what was read.
 const byMain = (records, before) => Object.fromEntries(Object.entries(records).map(([path, record]) => [before.wasAt.get(path) ?? path, record]))
 
@@ -79,8 +81,9 @@ export const printTodo = (scope, skillFolder) => {
     if (saved) {
       const before = viewBefore(scope, view)
       const mains = recordsOf({ ...before, states: statesOf(log) })
-      const known = (log?.misses ?? []).map((miss) => miss.id)
-      save(saved, { ...todo, rules, files: byMain(records, before), names: Object.fromEntries(before.wasAt), mains, kept: hashesOf(kept), known, read: {}, proved: {} })
+      const known = log?.misses ?? []
+      const settled = missesIn([before.log, ...before.pastLogs]).filter(({ id }) => !known.some((miss) => miss.id === id) && log).map(({ id }) => id)
+      save(saved, { ...todo, rules, files: byMain(records, before), names: Object.fromEntries(before.wasAt), mains, kept: hashesOf(kept), known, settled, read: {}, proved: {} })
     }
   }
   if (scope.asJson) console.log(JSON.stringify({ count: todo.count, files: todo.due, proofs: todo.proofs, sample: todo.sample }, null, 2))
@@ -121,10 +124,8 @@ const addToBook = (repo, runFolder, run) => {
   save(join(repo, LOGBOOK), book)
 }
 
-// What --miss took back since the run started, here or on main, stays taken back: the next run reads it.
-const missedSince = (todo, logs) => [...new Map(logs.flatMap((log) => log?.misses ?? []).map((miss) => [miss.id, miss])).values()].filter((miss) => !todo.known.includes(miss.id))
 // Another branch may have landed a rule's newer version.
-const newest = (rules, log) => Object.fromEntries(Object.entries(rules).map(([rule, version]) => [rule, Math.max(version, log?.rules[rule] ?? 0)]))
+const newest = (rules, logs) => Object.fromEntries(Object.entries(rules).map(([rule, version]) => [rule, Math.max(version, ...logs.map((log) => log.rules[rule] ?? 0))]))
 
 // Records a run from its folder: only what the log, judged.txt or the reviewer of the branch's diff vouches for as it is
 // now. A file left unread gets no record, and todo.json then lists what is left. Returns 1 while something is.
@@ -153,26 +154,30 @@ export const writeRunLog = (scope, skillFolder, breaks) => {
   const nowPath = (path) => (files.includes(path) ? path : (before.nowAt.get(onMain(path)) ?? path))
   const old = Object.fromEntries(Object.entries(statesNow(statesOf(log), log, now.texts)).map(([name, s]) => [name, { ...s, writers: s.writers.map(nowPath).filter((path) => files.includes(path)) }]))
   const states = Object.fromEntries(Object.entries({ ...old, ...listed }).filter(([, s]) => s.writers.length))
-  // Whether this run listed every state the file writes, and, given `isLeft`, false when another writer of one is unread.
-  const statesRead = (path, isLeft) => {
-    const mine = Object.entries(states).filter(([, s]) => s.writers.includes(path))
-    return isLeft ? !mine.some(([name, s]) => name in listed && s.writers.some(isLeft)) : mine.every(([name]) => name in listed)
-  }
-
-  const rules = newest(todo.rules, log)
   const records = recordsOf({ ...now, states })
+  // A list of a state's writers holds only while each of them is as it was when the run read them.
+  const isAsRead = (writer) => !(writer in records) || ownPrint(records[writer]) === ownPrint(todo.files[onMain(writer)])
+  const statesRead = (path) => Object.entries(states).every(([name, s]) => !s.writers.includes(path) || (name in listed && s.writers.every(isAsRead)))
+
+  const logs = [log, trusted(before.log)].filter(Boolean)
+  const rules = newest(todo.rules, logs)
   before.records = recordsOf({ ...before, states: statesOf(log) })
-  const open = missedSince(todo, [log, trusted(before.log)])
+  // What --miss took back since the run started, here or on main, stays taken back: the next run reads it.
+  const isOld = (miss) => todo.settled.includes(miss.id) || todo.known.some(({ id }) => id === miss.id)
+  const open = missesIn([log, before.log, ...before.pastLogs]).filter((miss) => !isOld(miss))
   const kept = hashesOf(proofsIn(scope.cfg))
-  const isMissed = (path) => open.some((miss) => miss.path && (nowPath(miss.path) === path || onMain(miss.path) === onMain(path) || (miss.print && miss.print === records[path]?.split(' ')[0])))
-  const takenBack = {
-    files: new Set(Object.keys(records).filter(isMissed)),
-    kept: new Set(Object.keys(kept).filter(isMissed)),
-    rules: new Set(open.filter((miss) => !miss.path).map((miss) => miss.rule)),
-  }
-  const left = unreadFiles({ ...now, records, log, rules, read: todo.read, before, takenBack, statesRead })
+  const isMissed = (misses, path) => misses.some((miss) => miss.path && (nowPath(miss.path) === path || onMain(miss.path) === onMain(path) || (miss.print && miss.print === ownPrint(records[path]))))
+  const heldBy = (misses) => ({
+    files: new Set(Object.keys(records).filter((path) => isMissed(misses, path))),
+    kept: new Set(Object.keys(kept).filter((path) => isMissed(misses, path))),
+    rules: new Set(misses.filter((miss) => !miss.path).map((miss) => miss.rule)),
+  })
+  const takenBack = heldBy(open)
+  const doubted = heldBy(todo.known)
+  const left = unreadFiles({ ...now, records, logs, rules, read: todo.read, before, takenBack, doubted, statesRead })
   const keptBefore = hashesOf(before.kept)
-  const isProved = (path) => (log?.kept[path] === kept[path] && log.rules[KEPT_RULE] === rules[KEPT_RULE]) || todo.proved[path] === kept[path] || keptBefore[path] !== kept[path]
+  const isLogged = (path) => !doubted.kept.has(path) && !doubted.rules.has(KEPT_RULE) && logs.some((l) => l.kept[path] === kept[path] && l.rules[KEPT_RULE] === rules[KEPT_RULE])
+  const isProved = (path) => isLogged(path) || todo.proved[path] === kept[path] || keptBefore[path] !== kept[path]
   const proofsLeft = takenBack.rules.has(KEPT_RULE) ? [] : Object.keys(kept).filter((path) => !takenBack.kept.has(path) && !isProved(path))
 
   const final = Object.fromEntries(Object.entries(records).filter(([path]) => !left.has(path) && !takenBack.files.has(path)))

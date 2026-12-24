@@ -28,6 +28,8 @@ export const isRead = (path, text) =>
 // The seal covers the parsed log, so a formatter can't break it and a hand edit or a bad merge does.
 const sealOf = ({ seal, ...log }) => hashOf(JSON.stringify(log))
 export const sealed = (log) => ({ ...log, seal: sealOf(log) })
+// A file's own print, from its record.
+export const ownPrint = (record) => record?.split(' ')[0]
 export const isSealed = (log) => Boolean(log?.files && log.rules && log.states && log.kept && log.seal === sealOf(log))
 
 // Whether a rule of the standard has anything to say about a file. A rule not named here reads every file.
@@ -147,40 +149,39 @@ export const dueFiles = ({ texts, records, log, rules, kept }) => {
   return { due, proofs }
 }
 
-// Which files nobody vouches for as they are now: path -> the rules to read it by. The log vouches for a record it holds,
+// Which files nobody vouches for as they are now: path -> the rules to read it by. A log vouches for a record it holds,
 // and this run for one it judged. The reviewer reads the branch's diff, so it vouches for a new file whole, and for changed
-// text where the text before it was vouched for, but never for what else a verdict rests on. read is path on main ->
-// { record, main, rules }, each judgement with main's record and the rules as they were then.
-export const unreadFiles = ({ texts, records, log, rules, read, before, takenBack, statesRead }) => {
+// text where the text before it was vouched for, but never for what else a verdict rests on. logs are this branch's and
+// main's; read is path on main -> { record, main, rules }, each judgement with main's record and the rules as they were
+// then. What doubted holds was missed before this run, so only this run's own judgement counts for it.
+export const unreadFiles = ({ texts, records, logs, rules, read, before, takenBack, doubted, statesRead }) => {
   const left = new Map()
-  const gone = new Map(Object.keys(log?.files ?? {}).filter((path) => !texts.has(path)).map((path) => [partsOf(log.files[path]).own, path]))
+  const logged = logs.map((log) => ({ log, gone: new Map(Object.keys(log.files).filter((path) => !texts.has(path)).map((path) => [partsOf(log.files[path]).own, path])) }))
   for (const [path, record] of Object.entries(records)) {
     if (takenBack.files.has(path)) continue
     const was = before.wasAt.get(path) ?? path
     const now = partsOf(record)
-    const inLog = log?.files[path] ?? log?.files[was]
-    const moved = inLog === undefined && gone.has(now.own)
-    const logged = partsOf(inLog ?? log?.files[gone.get(now.own)])
-    const judged = read[was] && partsOf(read[was].record)
-    const isNew = before.added.has(path)
-    const known = (part) => [logged.own && [logged[part]], judged && [judged[part]]].filter(Boolean).flat()
     const main = partsOf(before.records[was]).own
-    const reviewed = now.own !== main && (known('own').includes(main) || Boolean(judged && main === partsOf(read[was].main).own))
-    const isRead = isNew || known('own').includes(now.own) || reviewed
+    const isNew = before.added.has(path)
+    const vouchers = []
+    if (read[was]) vouchers.push({ ...read[was], parts: partsOf(read[was].record), judged: true })
+    if (!doubted.files.has(path)) {
+      for (const { log, gone } of logged) {
+        const held = log.files[path] ?? log.files[was]
+        const from = held === undefined ? gone.get(now.own) : undefined
+        if (held !== undefined || from) vouchers.push({ parts: partsOf(held ?? log.files[from]), rules: log.rules, moved: Boolean(from) })
+      }
+    }
+    const knowsText = ({ parts, judged, main: then }) => parts.own === now.own || (now.own !== main && (parts.own === main || Boolean(judged && partsOf(then).own === main)))
+    const byText = vouchers.filter(knowsText)
     const due = new Set()
     for (const rule of Object.keys(rules)) {
-      if (!applies(rule, path, texts.get(path)) || takenBack.rules.has(rule)) continue
-      const judgedBy = judged && read[was].rules[rule] === rules[rule]
-      const byRule = isNew || judgedBy || (logged.own && log.rules[rule] === rules[rule])
-      const byPlace = !moved || judgedBy || !['folders', 'names', 'md-files'].includes(rule)
-      const rests = isNew || known(rule).includes(now[rule]) || !['md-files', 'tests', 'shared-state'].includes(rule) || (rule === 'shared-state' && statesRead(path))
-      if (!isRead || !byRule || !byPlace || !rests) due.add(rule)
+      if (!applies(rule, path, texts.get(path)) || takenBack.rules.has(rule) || isNew) continue
+      const byRule = byText.filter((v) => v.rules[rule] === rules[rule] && (v.judged || !doubted.rules.has(rule)) && !(v.moved && ['folders', 'names', 'md-files'].includes(rule)))
+      const isRest = ['md-files', 'tests', 'shared-state'].includes(rule)
+      if (!byRule.length || (isRest && !byRule.some((v) => v.parts[rule] === now[rule]) && !(rule === 'shared-state' && statesRead(path)))) due.add(rule)
     }
     if (due.size) left.set(path, due)
-  }
-  // A list of a state's writers says nothing about a writer that changed after it, so that state is read again whole.
-  for (const path of Object.keys(records)) {
-    if (!left.has(path) && !takenBack.files.has(path) && !takenBack.rules.has('shared-state') && statesRead(path, (writer) => left.has(writer)) === false) left.set(path, new Set(['shared-state']))
   }
   return left
 }
