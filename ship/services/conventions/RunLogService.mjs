@@ -1,7 +1,7 @@
 // Says what a conventions run must read, records what it read, and takes back a record that proved wrong.
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { KEPT_RULE, dueFiles, hashOf, isSealed, ownPrint, recordsOf, sampleOf, sealed, statesNow, unreadFiles } from '../../utils/conventions/RunLogUtility.mjs'
 import { FOLDER, LOG, LOGBOOK, OLD_SETTINGS, SETTINGS, settingsPath } from '../../utils/conventions/SettingsUtility.mjs'
@@ -156,7 +156,9 @@ export const writeRunLog = (scope, skillFolder, breaks) => {
   const states = Object.fromEntries(Object.entries({ ...old, ...listed }).filter(([, s]) => s.writers.length))
   const records = recordsOf({ ...now, states })
   // A list of a state's writers holds only while each of them is as it was when the run read them.
-  const isAsRead = (writer) => !(writer in records) || ownPrint(records[writer]) === ownPrint(todo.files[onMain(writer)])
+  const at = existsSync(statePath) ? statSync(statePath).mtimeMs : 0
+  const listing = todo.listing?.at === at ? todo.listing : { at, files: todo.files }
+  const isAsRead = (writer) => !(writer in records) || ownPrint(records[writer]) === ownPrint(listing.files[onMain(writer)])
   const statesRead = (path) => Object.entries(states).every(([name, s]) => !s.writers.includes(path) || (name in listed && s.writers.every(isAsRead)))
 
   const logs = [log, trusted(before.log)].filter(Boolean)
@@ -191,7 +193,7 @@ export const writeRunLog = (scope, skillFolder, breaks) => {
   format(repo)
 
   const due = Object.fromEntries([...left].map(([path, by]) => [path, { why: ['left unread'], rules: [...by] }]))
-  save(join(runFolder, 'todo.json'), { ...todo, count, due, proofs: proofsLeft, rules, files: byMain(records, before), names, mains: before.records, kept })
+  save(join(runFolder, 'todo.json'), { ...todo, count, due, proofs: proofsLeft, rules, listing, files: byMain(records, before), names, mains: before.records, kept })
   writeFileSync(join(runFolder, 'judged.txt'), '')
   for (const [path, by] of left) console.log(`not read: ${path}  ->  ${[...by].join(', ')}`)
   for (const path of proofsLeft) console.log(`not read: ${path}  ->  prove it again`)

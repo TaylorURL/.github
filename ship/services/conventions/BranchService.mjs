@@ -25,9 +25,11 @@ const viewOf = (paths, read, isKept) => {
     const textOf = () => (text === undefined ? (text = read(path)) : text)
     let print
     // A run rewrites its own log, so a file that names the log rests only on its being there.
-    tracked.set(path, () => (print ??= [LOG, LOGBOOK].includes(path) ? 'kept by the run' : hashOf((textOf() ?? '').replace(/\r\n/g, '\n'))))
+    tracked.set(path, () => (print ??= hashOf((textOf() ?? '').replace(/\r\n/g, '\n'))))
     if (!isKept(path) && textOf() !== null && isRead(path, text)) texts.set(path, text)
   }
+  // Every run rewrites these two, so a file that names one rests on nothing in it, whether or not it exists yet.
+  for (const path of [LOG, LOGBOOK]) tracked.set(path, () => 'kept by the run')
   const scripts = parsed((tracked.has('package.json') && read('package.json')) || '')?.scripts ?? {}
   return { texts, tracked, scripts }
 }
