@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Refuses AI attribution. A pull request checks its commits and its opener, whose login stamps the
-# squash commit; a push checks what it added, catching anything that skipped the pull request.
+# Refuses AI attribution, and a commit under the owner's name that GitHub credits to anyone else. A
+# pull request checks its commits, its title and text, and its opener, whose login stamps the squash
+# commit; a push checks what it added, catching anything that skipped the pull request.
 set -euo pipefail
 
 # Every AI vendor is named, so claude[bot] is caught by "claude". A bare [bot]
@@ -14,7 +15,11 @@ msg='co-?authored-?by:.*(claude|anthropic|codex|openai|copilot|gpt-|gemini|curso
 msg+='|generated[[:space:]]+(with|by).*(claude|codex|openai|copilot|chatgpt)'
 msg+='|(made|written|created|authored)[[:space:]]+(with|by)[[:space:]]+(claude|codex|chatgpt|copilot)'
 msg+='|claude[-[:space:]]?session:|https?://claude\.ai|@anthropic\.com'
-row='[.sha, (.commit.author.name + " <" + .commit.author.email + ">"), (.commit.committer.name + " <" + .commit.committer.email + ">"), (.commit.message | gsub("\n"; "\\n"))] | @tsv'
+# GitHub credits a commit by its address alone, so a wrong address under the right name shows as no
+# account, or as someone else's.
+owner_name='^(trent|trenton|bradley)( |$)'
+owner_login='bradley-t-t'
+row='[.sha, (.author.login // "no account"), (.commit.author.name), (.commit.author.name + " <" + .commit.author.email + ">"), (.commit.committer.name + " <" + .commit.committer.email + ">"), (.commit.message | gsub("\n"; "\\n"))] | @tsv'
 
 fail=0
 refuse() {
@@ -26,6 +31,13 @@ case "$EVENT" in
   pull_request)
     if printf '%s' "$OPENED_BY" | grep -qiE "$ident"; then
       refuse "Opened by $OPENED_BY, so the squash commit would land authored by an app. Reopen it with the owner's token."
+    fi
+    # A bot's text quotes other projects' release notes, so only a person's is read.
+    if [[ "$OPENED_BY" != *"[bot]" ]]; then
+      text=$(printf '%s\n%s' "${PR_TITLE:-}" "${PR_BODY:-}")
+      if grep -qiE "$msg" <<< "$text" || grep -qF $'\U0001F916' <<< "$text"; then
+        refuse "The pull request's title or text carries AI attribution."
+      fi
     fi
     gh api "repos/$REPO/pulls/$PR_NUMBER/commits" --paginate --jq ".[] | $row" > commits.tsv
     ;;
@@ -42,8 +54,11 @@ case "$EVENT" in
     ;;
 esac
 
-while IFS=$'\t' read -r sha author committer message; do
+while IFS=$'\t' read -r sha login name author committer message; do
   [ -n "$sha" ] || continue
+  if printf '%s' "$name" | grep -qiE "$owner_name" && [ "$login" != "$owner_login" ]; then
+    refuse "${sha:0:8} is by $author, which GitHub credits to $login and not $owner_login. Commit again with the machine's own git settings."
+  fi
   if printf '%s %s' "$author" "$committer" | grep -qiE "$ident"; then
     refuse "${sha:0:8} is authored or committed by an AI identity: $author / $committer"
   fi
@@ -57,7 +72,7 @@ done < commits.tsv
 rm -f commits.tsv
 
 if [ "$fail" -ne 0 ]; then
-  echo "Attribution is forbidden anywhere on these repos. Nothing here is fixed by editing this check."
+  echo "AI attribution and a wrong commit address are forbidden on these repos. Nothing here is fixed by editing this check."
   exit 1
 fi
-echo "No attribution found."
+echo "No AI attribution, and every commit is credited to the right account."

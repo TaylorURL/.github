@@ -1,5 +1,5 @@
 name: Ship
-description: The one check every repo runs. On a pull request it refuses AI attribution, leaked private details, whole-row queries and breaks of the file conventions, builds, and loads the built site. On main it proves the commit went live.
+description: The one check every repo runs. On a pull request it refuses AI attribution, a commit credited to the wrong account, leaked private details, whole-row queries and breaks of the file conventions, builds, and loads the built site. On main it proves the commit went live.
 
 inputs:
   token:
@@ -35,7 +35,7 @@ runs:
     - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       if: ${{ steps.repo.outputs.gradle == 'true' && github.event_name != 'push' }}
 
-    - name: No AI attribution
+    - name: No AI attribution, right account
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.token }}
@@ -43,6 +43,8 @@ runs:
         REPO: ${{ github.repository }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
         OPENED_BY: ${{ github.event.pull_request.user.login }}
+        PR_TITLE: ${{ github.event.pull_request.title }}
+        PR_BODY: ${{ github.event.pull_request.body }}
         BEFORE: ${{ github.event.before }}
         AFTER: ${{ github.sha }}
       run: bash "$GITHUB_ACTION_PATH/attribution.sh"
