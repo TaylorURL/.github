@@ -1,6 +1,7 @@
-// Works out what a conventions run must read again. Each file's record holds a print of everything its verdict rested
+// Works out what a conventions run must read again, and what it left unread. Each file's record holds a print of everything its verdict rested
 // on: its own text, and what it covers, names or shares state with. A record that no longer matches is due.
 import { createHash } from 'node:crypto'
+import { posix } from 'node:path'
 import { CODE, stemOf, testSubject } from './FileNameUtility.mjs'
 
 const MD = /\.(md|markdown)$/i
@@ -8,8 +9,13 @@ const SCRIPT = /\.(sh|bash|zsh|sql)$/
 const NOT_READ = /(^|\/)node_modules\/|\.min\./
 const TESTING = /test|spec|replay/i
 const COMMENT = /^\s*(#(?!!)|\/\/|\/\*|\*|--|<!--)|\s\/\/ /m
-const PATH_LIKE = /[\w.@()[\]-]+(?:\/[\w.@()[\]-]+)*/g
-const SCRIPT_RUN = /\bnpm (?:run )?([\w:-]+)/g
+const TEST_NAME = /(^|[^a-z])(tests?|spec|selftest|replay)(?![a-z])|(Tests?|Spec|Self[Tt]est|Replay)(?![a-z])/
+const COMMON = /^(index|main|mod|lib|__init__)$/
+const TWO_WORDS = /[a-z\d][A-Z]|[A-Z]{2}[a-z]/
+const LETTER = '[\\p{L}\\p{M}\\p{N}_.@-]'
+// A path in prose, a path with a folder like (shop) or [id] in it, and whatever is quoted or linked whole.
+const NAMED_AS = [new RegExp(`${LETTER}+(?:/${LETTER}+)*`, 'gu'), /[\p{L}\p{M}\p{N}_.@()[\]/-]+/gu, /`([^`\n]+)`/g, /\]\(([^)\s]+)\)/g]
+const SCRIPT_RUN = /\b(?:npm|pnpm|yarn|bun) (?:run )?([\w:-]+)/g
 const NOT_MD = ['folders', 'names', 'migrations', 'shared-state', 'tests', 'comments']
 const SAMPLE = 5
 
@@ -35,6 +41,7 @@ const applies = (rule, path, text) => {
 }
 
 const nameOf = (path) => path.split('/').pop()
+const isTest = (path) => testSubject(nameOf(path)) !== null || TEST_NAME.test(nameOf(path)) || /(^|\/)(__tests__|tests?)\//.test(path)
 const codeSubjects = (texts) => {
   const byStem = new Map()
   for (const path of texts.keys()) {
@@ -49,18 +56,21 @@ const codeSubjects = (texts) => {
 // tracked: path -> a function that gives the print of any file in the repo. scripts: package.json's scripts.
 export const recordsOf = ({ texts, tracked, scripts, states }) => {
   const byName = new Map()
+  const byWord = new Map()
   const folders = new Set()
   for (const path of tracked.keys()) {
     byName.set(nameOf(path), [...(byName.get(nameOf(path)) ?? []), path])
+    const stem = stemOf(nameOf(path))
+    if (CODE.test(path) && TWO_WORDS.test(stem)) byWord.set(stem, [...(byWord.get(stem) ?? []), path])
     for (let at = path.indexOf('/'); at > 0; at = path.indexOf('/', at + 1)) folders.add(path.slice(0, at))
   }
   const named = (text) => {
     const found = new Set()
-    for (const [raw] of text.matchAll(PATH_LIKE)) {
-      const token = raw.replace(/^\.\/|[.)]+$/g, '')
+    const spelled = NAMED_AS.flatMap((pattern) => [...text.matchAll(pattern)].map((m) => m[1] ?? m[0]))
+    for (const token of new Set(spelled.map((raw) => raw.replace(/^\.\/|[./]+$/g, '')))) {
       if (tracked.has(token)) found.add(`${token} ${tracked.get(token)()}`)
       else if (folders.has(token)) found.add(`${token}/`)
-      else if (token.includes('.') && byName.has(token)) for (const path of byName.get(token)) found.add(`${path} ${tracked.get(path)()}`)
+      else for (const path of (token.includes('.') ? byName : byWord).get(token) ?? []) found.add(`${path} ${tracked.get(path)()}`)
     }
     for (const [, name] of text.matchAll(SCRIPT_RUN)) if (scripts[name]) found.add(`npm ${name} ${scripts[name]}`)
     return [...found].sort()
@@ -69,7 +79,10 @@ export const recordsOf = ({ texts, tracked, scripts, states }) => {
   const covered = (path, text) => {
     const subject = testSubject(nameOf(path))
     const words = new Set(text.match(/\w+/g))
-    return [...byStem].filter(([stem]) => stem === subject || (stem.length > 3 && words.has(stem))).flatMap(([, paths]) => paths).filter((p) => p !== path).map((p) => tracked.get(p)()).sort()
+    const imports = new Set([...text.matchAll(/['"](\.[^'"\n]*)['"]/g)].map((m) => posix.join(posix.dirname(path), m[1])))
+    const isImported = (p) => [p, p.replace(/\.[^./]+$/, ''), posix.dirname(p)].some((form, i) => imports.has(form) && (i < 2 || COMMON.test(stemOf(nameOf(p)))))
+    const isNamed = (stem) => stem === subject || (stem.length > 3 && !COMMON.test(stem) && words.has(stem))
+    return [...byStem].flatMap(([stem, paths]) => paths.filter((p) => p !== path && (isNamed(stem) || isImported(p)))).map((p) => tracked.get(p)()).sort()
   }
   const shared = new Map()
   for (const { writers } of Object.values(states)) {
@@ -80,13 +93,24 @@ export const recordsOf = ({ texts, tracked, scripts, states }) => {
     const text = texts.get(path)
     const rests = MD.test(path)
       ? [['md-files', named(text)]]
-      : [['tests', testSubject(nameOf(path)) !== null || /(^|\/)(__tests__|tests?)\//.test(path) ? covered(path, text) : []], ['shared-state', (shared.get(path) ?? []).sort()]]
+      : [['tests', isTest(path) ? covered(path, text) : []], ['shared-state', (shared.get(path) ?? []).sort()]]
     records[path] = [fingerprint(text), ...rests.filter(([, on]) => on.length).map(([rule, on]) => `${rule}:${hashOf(on.join('\n'))}`)].join(' ')
   }
   return records
 }
 
 const WHY = { tests: 'covers a changed file', 'md-files': 'names something that changed', 'shared-state': 'shares state with a changed file' }
+
+const partsOf = (record = '') => {
+  const [own, ...rests] = record.split(' ')
+  return { own, ...Object.fromEntries(rests.map((rest) => rest.split(':'))) }
+}
+
+// The log's states with each writer that only moved named where it is now.
+export const statesNow = (states, log, texts) => {
+  const at = new Map([...texts].filter(([path]) => !(path in (log?.files ?? {}))).map(([path, text]) => [fingerprint(text), path]))
+  return Object.fromEntries(Object.entries(states).map(([name, state]) => [name, { ...state, writers: state.writers.map((path) => (texts.has(path) ? path : (at.get(partsOf(log.files[path]).own) ?? path))) }]))
+}
 
 // Compares the records as they are now with the last run's log, or null. kept: path -> proof.
 // Returns due: path -> { why, rules }, and the kept paths to prove again.
@@ -121,6 +145,41 @@ export const dueFiles = ({ texts, records, log, rules, kept }) => {
   }
   const proofs = Object.entries(kept).filter(([path, proof]) => log?.kept[path] !== hashOf(proof) || log.rules[KEPT_RULE] !== rules[KEPT_RULE]).map(([path]) => path)
   return { due, proofs }
+}
+
+// Which files nobody vouches for as they are now: path -> the rules to read it by. A part of a record is vouched for by the
+// log, by this run having judged it, or by the reviewer, who reads the branch's diff: a new file whole, and a change to a
+// file whose text before it was vouched for. read and mains are records by path on main; stateRead says whether the run
+// listed every state a file writes.
+export const unreadFiles = ({ texts, records, log, rules, read, mains, before, putBack, stateRead }) => {
+  const left = new Map()
+  const gone = new Map(Object.keys(log?.files ?? {}).filter((path) => !texts.has(path)).map((path) => [partsOf(log.files[path]).own, path]))
+  for (const [path, record] of Object.entries(records)) {
+    const was = before.wasAt.get(path) ?? path
+    if (putBack.files.has(path) || putBack.files.has(was)) continue
+    const now = partsOf(record)
+    const inLog = log?.files[path] ?? log?.files[was]
+    const moved = inLog === undefined && gone.has(now.own)
+    const logged = partsOf(inLog ?? log?.files[gone.get(now.own)])
+    const judged = read[was] && partsOf(read[was])
+    const onMain = partsOf(before.records[was])
+    const isNew = before.added.has(path)
+    const touched = now.own !== onMain.own
+    const holds = (part) => {
+      const known = [logged.own && [logged[part]], judged && [judged[part]]].filter(Boolean).flat()
+      if (known.includes(now[part])) return true
+      return touched && (isNew || known.includes(onMain[part]) || Boolean(judged && onMain[part] === partsOf(mains[was])[part]))
+    }
+    const due = new Set()
+    const text = texts.get(path)
+    for (const rule of Object.keys(rules)) {
+      if (!applies(rule, path, text) || putBack.rules.has(rule)) continue
+      if (!holds('own') || (!judged && !isNew && log?.rules[rule] !== rules[rule]) || (moved && !judged && ['folders', 'names', 'md-files'].includes(rule))) due.add(rule)
+    }
+    for (const rule of ['md-files', 'tests', 'shared-state']) if (applies(rule, path, text) && !holds(rule) && !(rule === 'shared-state' && stateRead(path))) due.add(rule)
+    if (due.size) left.set(path, due)
+  }
+  return left
 }
 
 // Files the run skips, picked at random, that the reviewer reads to test the log itself.

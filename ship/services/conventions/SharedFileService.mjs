@@ -1,6 +1,6 @@
 // Changes a JSON file that several sessions on one machine write at once, such as the skill's tally and rule versions.
 import { randomUUID } from 'node:crypto'
-import { existsSync, linkSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, linkSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 
 const PAUSE_MS = 25
 // A change takes milliseconds, so a lock this old was left by a process that died.
@@ -24,6 +24,9 @@ const takeLock = (lock, owner) => {
   try {
     for (;;) {
       try {
+        // The lock keeps this file's time, so a long wait must not make it look old the moment it is taken.
+        const now = new Date()
+        utimesSync(mine, now, now)
         linkSync(mine, lock)
         return
       } catch (error) {
