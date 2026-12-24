@@ -25,7 +25,7 @@ import { checkRunLog, correctLog, printTodo, writeRunLog } from './RunLogService
 import { updateShared } from './SharedFileService.mjs'
 import { checkSites } from './SiteService.mjs'
 
-const RULES = ['repo-name', 'site-address', 'site-icon', 'migration', 'test-place', 'test-subject', 'src-missing', 'file-long', 'class-long', 'folder-case', 'catch-all', 'file-case', 'acronym', 'suffix', 'no-layer', 'hook-place', 'layer', 'comment-person', 'comment-history', 'comment-instruction', 'comment-banner', 'agents-place', 'md-place', 'md-name', 'md-long', 'md-person', 'md-history', 'md-filler', 'md-decoration', 'readme-missing', 'readme-shape', 'log-broken', 'settings-twice']
+const RULES = ['repo-name', 'site-address', 'site-icon', 'migration', 'test-place', 'test-subject', 'src-missing', 'file-long', 'class-long', 'folder-case', 'catch-all', 'file-case', 'acronym', 'suffix', 'no-layer', 'hook-place', 'layer', 'comment-person', 'comment-history', 'comment-instruction', 'comment-banner', 'agents-place', 'md-place', 'md-name', 'md-long', 'md-person', 'md-history', 'md-filler', 'md-decoration', 'readme-missing', 'readme-shape', 'log-broken']
 // The live home page's icon can't change until a landing does.
 const NOT_YET = ['site-icon']
 

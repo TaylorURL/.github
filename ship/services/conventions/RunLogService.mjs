@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { KEPT_RULE, dueFiles, hashOf, isSealed, ownPrint, recordsOf, sampleOf, sealed, statesNow, unreadFiles } from '../../utils/conventions/RunLogUtility.mjs'
-import { FOLDER, LOG, LOGBOOK, OLD_SETTINGS, SETTINGS, settingsPath } from '../../utils/conventions/SettingsUtility.mjs'
+import { FOLDER, LOG, LOGBOOK, settingsPath } from '../../utils/conventions/SettingsUtility.mjs'
 import { parsed, proofsIn, viewBefore, viewNow } from './BranchService.mjs'
 import { updateShared } from './SharedFileService.mjs'
 import { changedLines, markRule, readStandard } from './StandardService.mjs'
@@ -43,7 +43,6 @@ export const checkRunLog = ({ repo, files, found }) => {
   const broken = (path, fix) => found.push({ rule: 'log-broken', path, fix })
   if (files.includes(LOG) && !trusted(readJSON(join(repo, LOG)))) broken(LOG, 'changed by hand or by a merge; put back the copy on main, or delete it and the next run reads the whole repo')
   if (files.includes(LOGBOOK) && !readJSON(join(repo, LOGBOOK))) broken(LOGBOOK, "can't be read; put back the copy on main")
-  if (files.includes(SETTINGS)) for (const path of OLD_SETTINGS.filter((old) => files.includes(old))) found.push({ rule: 'settings-twice', path, fix: `delete it; ${SETTINGS} is the one that is read` })
 }
 
 const refuseUnmarked = (skillFolder, unmarked) => {

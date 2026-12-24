@@ -2,6 +2,12 @@
   "runs": [
     {
       "ran": "2026-12-23",
+      "read": 6,
+      "skipped": 14,
+      "left": 0
+    },
+    {
+      "ran": "2026-12-23",
       "read": 30,
       "skipped": 0,
       "left": 0

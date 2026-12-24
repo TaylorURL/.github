@@ -6,7 +6,6 @@ import { PERSON_I, PRONOUN, personPatterns } from '../../utils/conventions/Perso
 
 // Every MD file lives here, at the top of the repo, beside the source folders and never inside one.
 const agentsDir = '.agents'
-const OLD_DIR = 'agents'
 const MD = /\.(md|markdown)$/i
 const MD_MAX = 150
 const README = 'README.md'
@@ -22,7 +21,7 @@ export const checkMD = ({ repo, files, cfg, names, inScope, ACRONYMS, add }, rea
     if (!MD.test(f)) continue
     const segs = f.split('/')
     const name = segs.pop()
-    const inAgents = [agentsDir, OLD_DIR].includes(segs.join('/'))
+    const inAgents = segs.join('/') === agentsDir
     const readme = f === README
     if (!inAgents && !readme && f !== ORG_PAGE) {
       if (segs.some((d) => /^\.?agents$/i.test(d))) add('agents-place', f, `move to ${agentsDir}/${name}; that folder sits at the top of the repo`)

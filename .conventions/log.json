@@ -11,26 +11,26 @@
     "what-stays-as-it-is": 1
   },
   "files": {
-    ".agents/Project.md": "ef7fdd64a115 md-files:111b0a3f5c76",
+    ".agents/Project.md": "61fcfba3bb96 md-files:62ddf680da52",
     "README.md": "8b8ee6e27f66",
     "ship/services/conventions/BranchService.mjs": "beed05ada7a9",
     "ship/services/conventions/CommentService.mjs": "d1356de537f4",
-    "ship/services/conventions/ConventionsCheckService.mjs": "4266c7d3755c shared-state:0482f4067b8d",
+    "ship/services/conventions/ConventionsCheckService.mjs": "565662fd798e shared-state:4e74948ebee4",
     "ship/services/conventions/ConventionsGateService.mjs": "fb53fd65b7d4",
     "ship/services/conventions/LayoutService.mjs": "229fab8c0b86",
     "ship/services/conventions/LengthService.mjs": "60cbd81f4829",
-    "ship/services/conventions/MDService.mjs": "9455c7e5925b",
+    "ship/services/conventions/MDService.mjs": "81628cea6969",
     "ship/services/conventions/ReadmeService.mjs": "370bea1337b9",
     "ship/services/conventions/RepoScopeService.mjs": "a73ee3e70956",
-    "ship/services/conventions/RunLogService.mjs": "a503eab66d6d shared-state:865e3d250a27",
-    "ship/services/conventions/SharedFileService.mjs": "fa8f250660b6 shared-state:66015e187923",
+    "ship/services/conventions/RunLogService.mjs": "d1b2a02c3ee3 shared-state:0c54b5063a19",
+    "ship/services/conventions/SharedFileService.mjs": "fa8f250660b6 shared-state:f376e0a1054a",
     "ship/services/conventions/SiteService.mjs": "1fc1f6261574",
     "ship/services/conventions/StandardService.mjs": "6ac0a42161cc shared-state:63a8084df5a3",
     "ship/utils/conventions/BadgeUtility.mjs": "5cd985bed10a",
     "ship/utils/conventions/FileNameUtility.mjs": "c53ec71668b6",
     "ship/utils/conventions/PersonUtility.mjs": "1c4d4369b48b",
     "ship/utils/conventions/RunLogUtility.mjs": "6b4e04d8d187",
-    "ship/utils/conventions/SettingsUtility.mjs": "91d41fda2f20"
+    "ship/utils/conventions/SettingsUtility.mjs": "b584d7ea9bb0"
   },
   "states": {
     "the skill's tally, stats.json": {
@@ -62,5 +62,5 @@
     "profile/README.md": "6aa9bb375dc1"
   },
   "misses": [],
-  "seal": "e8c092430b7f"
+  "seal": "bfab2054b970"
 }
