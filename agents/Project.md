@@ -64,7 +64,10 @@
   `main`. Never rename `ConventionsCheckService.mjs`, or change its arguments or exit codes.
 - `ConventionsGateService.mjs` runs on pull requests and refuses a break the merge adds. A break `main` already
   holds passes; so does a `revert-<sha>` branch that only puts files back as `main` had them.
-- A public repo with no `.conventions.json` fails. A private one passes with a notice.
+- A public repo with no `conventions/conventions.json` fails. A private one passes with a notice. The old place,
+  `.conventions.json` at the top, is still read.
+- `--todo` lists what a conventions run must read since the last one logged in the repo's `conventions/log.json`,
+  and `--log` records it. The log is sealed: a hand edit or a bad merge fails the check as `log-broken`.
 - A new rule goes in the `RULES` list as well, and counts 0 on every repo before it lands.
 
 ## Org page
