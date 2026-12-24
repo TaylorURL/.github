@@ -11,18 +11,19 @@
     "what-stays-as-it-is": 1
   },
   "files": {
+    ".agents/Project.md": "ef7fdd64a115 md-files:111b0a3f5c76",
     "README.md": "8b8ee6e27f66",
-    "ship/services/conventions/BranchService.mjs": "2147332c329d",
+    "ship/services/conventions/BranchService.mjs": "beed05ada7a9",
     "ship/services/conventions/CommentService.mjs": "d1356de537f4",
-    "ship/services/conventions/ConventionsCheckService.mjs": "4266c7d3755c shared-state:51ce7e860f84",
+    "ship/services/conventions/ConventionsCheckService.mjs": "4266c7d3755c shared-state:0482f4067b8d",
     "ship/services/conventions/ConventionsGateService.mjs": "fb53fd65b7d4",
     "ship/services/conventions/LayoutService.mjs": "229fab8c0b86",
     "ship/services/conventions/LengthService.mjs": "60cbd81f4829",
     "ship/services/conventions/MDService.mjs": "9455c7e5925b",
     "ship/services/conventions/ReadmeService.mjs": "370bea1337b9",
     "ship/services/conventions/RepoScopeService.mjs": "a73ee3e70956",
-    "ship/services/conventions/RunLogService.mjs": "e298c07dd475 shared-state:865e3d250a27",
-    "ship/services/conventions/SharedFileService.mjs": "fa8f250660b6 shared-state:55aca7070d6c",
+    "ship/services/conventions/RunLogService.mjs": "a503eab66d6d shared-state:865e3d250a27",
+    "ship/services/conventions/SharedFileService.mjs": "fa8f250660b6 shared-state:66015e187923",
     "ship/services/conventions/SiteService.mjs": "1fc1f6261574",
     "ship/services/conventions/StandardService.mjs": "6ac0a42161cc shared-state:63a8084df5a3",
     "ship/utils/conventions/BadgeUtility.mjs": "5cd985bed10a",
@@ -61,5 +62,5 @@
     "profile/README.md": "6aa9bb375dc1"
   },
   "misses": [],
-  "seal": "bdafc4aad6a6"
+  "seal": "e8c092430b7f"
 }
