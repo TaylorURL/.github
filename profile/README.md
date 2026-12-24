@@ -40,6 +40,7 @@ More in the [portfolio](https://www.taylorurl.com/portfolio).
 - [DomeBreak](https://domebreak.com) ([code](https://github.com/TaylorURL/domebreak-com)): a real-time missile strategy game on the real world map, played as a desktop app
 - [Sunday](https://github.com/bradley-t-t/sunday): a voice assistant for one house. Say "Sunday" to a speaker cube, the Mac or the iPhone and it answers out loud. Speech runs on local models on a Raspberry Pi, and Claude Code there does the thinking
 - [Syntax](https://github.com/bradley-t-t/syntax): a native text editor for the Mac, written in Swift on AppKit. tree-sitter grammars color each language, folders open in a sidebar, and Markdown shows as a formatted page through swift-cmark
+- [Copyfruit](https://github.com/bradley-t-t/copyfruit): puts a Windows PC on Apple's shared clipboard, so a copy on the iPhone, the Mac or the PC pastes on the others. Java. The PC runs a hub and each Mac a link to it. Early, and the transport between them isn't built yet
 - [.shared](https://github.com/TaylorURL/.shared): the elements the client sites have in common, such as the "Built by TaylorURL" footer bar
 
 </details>
