@@ -57,6 +57,16 @@
 - `rows.mjs` runs on pull requests. It refuses an added Supabase query that selects every column. One
   chained to an insert, update, upsert or delete passes, and so does a query `main` already holds.
 
+## File conventions
+
+- `ship/services/conventions/` is the one copy of the conventions checker. The `/conventions` skill, `/ship`
+  and the weekly recount all run it through `~/.claude/skills/conventions/check.mjs`, which fetches it from
+  `main`. Never rename `ConventionsCheckService.mjs`, or change its arguments or exit codes.
+- `ConventionsGateService.mjs` runs on pull requests and refuses a break the merge adds. A break `main` already
+  holds passes; so does a `revert-<sha>` branch that only puts files back as `main` had them.
+- A public repo with no `.conventions.json` fails. A private one passes with a notice.
+- A new rule goes in the `RULES` list as well, and counts 0 on every repo before it lands.
+
 ## Org page
 
 - `profile/README.md` is the page at github.com/TaylorURL. It stays where GitHub needs it.
