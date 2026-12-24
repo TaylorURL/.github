@@ -147,37 +147,40 @@ export const dueFiles = ({ texts, records, log, rules, kept }) => {
   return { due, proofs }
 }
 
-// Which files nobody vouches for as they are now: path -> the rules to read it by. A part of a record is vouched for by the
-// log, by this run having judged it, or by the reviewer, who reads the branch's diff: a new file whole, and a change to a
-// file whose text before it was vouched for. read and mains are records by path on main; stateRead says whether the run
-// listed every state a file writes.
-export const unreadFiles = ({ texts, records, log, rules, read, mains, before, putBack, stateRead }) => {
+// Which files nobody vouches for as they are now: path -> the rules to read it by. The log vouches for a record it holds,
+// and this run for one it judged. The reviewer reads the branch's diff, so it vouches for a new file whole, and for changed
+// text where the text before it was vouched for, but never for what else a verdict rests on. read is path on main ->
+// { record, main, rules }, each judgement with main's record and the rules as they were then.
+export const unreadFiles = ({ texts, records, log, rules, read, before, takenBack, statesRead }) => {
   const left = new Map()
   const gone = new Map(Object.keys(log?.files ?? {}).filter((path) => !texts.has(path)).map((path) => [partsOf(log.files[path]).own, path]))
   for (const [path, record] of Object.entries(records)) {
+    if (takenBack.files.has(path)) continue
     const was = before.wasAt.get(path) ?? path
-    if (putBack.files.has(path) || putBack.files.has(was)) continue
     const now = partsOf(record)
     const inLog = log?.files[path] ?? log?.files[was]
     const moved = inLog === undefined && gone.has(now.own)
     const logged = partsOf(inLog ?? log?.files[gone.get(now.own)])
-    const judged = read[was] && partsOf(read[was])
-    const onMain = partsOf(before.records[was])
+    const judged = read[was] && partsOf(read[was].record)
     const isNew = before.added.has(path)
-    const touched = now.own !== onMain.own
-    const holds = (part) => {
-      const known = [logged.own && [logged[part]], judged && [judged[part]]].filter(Boolean).flat()
-      if (known.includes(now[part])) return true
-      return touched && (isNew || known.includes(onMain[part]) || Boolean(judged && onMain[part] === partsOf(mains[was])[part]))
-    }
+    const known = (part) => [logged.own && [logged[part]], judged && [judged[part]]].filter(Boolean).flat()
+    const main = partsOf(before.records[was]).own
+    const reviewed = now.own !== main && (known('own').includes(main) || Boolean(judged && main === partsOf(read[was].main).own))
+    const isRead = isNew || known('own').includes(now.own) || reviewed
     const due = new Set()
-    const text = texts.get(path)
     for (const rule of Object.keys(rules)) {
-      if (!applies(rule, path, text) || putBack.rules.has(rule)) continue
-      if (!holds('own') || (!judged && !isNew && log?.rules[rule] !== rules[rule]) || (moved && !judged && ['folders', 'names', 'md-files'].includes(rule))) due.add(rule)
+      if (!applies(rule, path, texts.get(path)) || takenBack.rules.has(rule)) continue
+      const judgedBy = judged && read[was].rules[rule] === rules[rule]
+      const byRule = isNew || judgedBy || (logged.own && log.rules[rule] === rules[rule])
+      const byPlace = !moved || judgedBy || !['folders', 'names', 'md-files'].includes(rule)
+      const rests = isNew || known(rule).includes(now[rule]) || !['md-files', 'tests', 'shared-state'].includes(rule) || (rule === 'shared-state' && statesRead(path))
+      if (!isRead || !byRule || !byPlace || !rests) due.add(rule)
     }
-    for (const rule of ['md-files', 'tests', 'shared-state']) if (applies(rule, path, text) && !holds(rule) && !(rule === 'shared-state' && stateRead(path))) due.add(rule)
     if (due.size) left.set(path, due)
+  }
+  // A list of a state's writers says nothing about a writer that changed after it, so that state is read again whole.
+  for (const path of Object.keys(records)) {
+    if (!left.has(path) && !takenBack.files.has(path) && !takenBack.rules.has('shared-state') && statesRead(path, (writer) => left.has(writer)) === false) left.set(path, new Set(['shared-state']))
   }
   return left
 }

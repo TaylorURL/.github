@@ -13,7 +13,8 @@ export const parsed = (text) => {
     return null
   }
 }
-export const proofsIn = (cfg) => ({ ...cfg?.keepWhy, ...cfg?.longWhy })
+// Every kept path with its proof, or with none when the settings give none.
+export const proofsIn = (cfg) => ({ ...Object.fromEntries((cfg?.keep ?? []).map((path) => [path, ''])), ...cfg?.keepWhy, ...cfg?.longWhy })
 
 // `read` gives a path's text, or null. Returns the texts a run reads, a print for every file, and package.json's scripts.
 const viewOf = (paths, read, isKept) => {
@@ -63,7 +64,7 @@ const branchChanges = (repo, base) => {
   }
 }
 
-// Returns main's view as the branch left it, the proofs there, `added` paths, and `wasAt`: a path now -> its path there.
+// Returns main's view as the branch left it, its proofs and run log, the `added` paths, and `wasAt`: a path now -> its path there.
 export const viewBefore = ({ repo, files, isKept }, now) => {
   const main = ['origin/HEAD', 'origin/main'].find((ref) => quietly(repo, ['rev-parse', '-q', '--verify', ref]))
   if (!main) throw new Error('origin/main is not here, so what this branch changed cannot be told; run git fetch origin')
@@ -88,5 +89,5 @@ export const viewBefore = ({ repo, files, isKept }, now) => {
   const paths = quietly(repo, ['ls-tree', '-r', '--name-only', '-z', base]).split('\0').filter((path) => path && !path.split('/').includes('node_modules'))
   const read = (path) => (changed.has(path) || !files.includes(path) ? at(path) : (now.texts.get(path) ?? at(path)))
   const settings = settingsPath((path) => paths.includes(path))
-  return { ...viewOf(paths, read, (path) => isKept(path) || isKept(nowAt.get(path) ?? path)), added, wasAt, nowAt, kept: proofsIn(settings && parsed(at(settings))) }
+  return { ...viewOf(paths, read, (path) => isKept(path) || isKept(nowAt.get(path) ?? path)), added, wasAt, nowAt, kept: proofsIn(settings && parsed(at(settings))), log: parsed(at(LOG)) }
 }

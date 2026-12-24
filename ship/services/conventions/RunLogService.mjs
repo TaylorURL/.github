@@ -1,5 +1,6 @@
 // Says what a conventions run must read, records what it read, and takes back a record that proved wrong.
 import { execFileSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { KEPT_RULE, dueFiles, hashOf, isSealed, recordsOf, sampleOf, sealed, statesNow, unreadFiles } from '../../utils/conventions/RunLogUtility.mjs'
@@ -60,14 +61,14 @@ const linesOut = (paths) => paths.map((path) => `  ${path}`).join('\n')
 const byMain = (records, before) => Object.fromEntries(Object.entries(records).map(([path, record]) => [before.wasAt.get(path) ?? path, record]))
 
 // Prints what a run must read, and with a run folder keeps it there as todo.json, with every record as it was then.
-// A folder that already holds one is a resume, so its list is printed. Returns the exit code: 0 for nothing to read,
+// A folder that holds an unfinished one is a resume, so its list is printed. Returns the exit code: 0 for nothing to read,
 // 1 for something, 4 when a rule's change is unmarked.
 export const printTodo = (scope, skillFolder) => {
   const { rules, unmarked } = readStandard(skillFolder)
   if (unmarked.length) return refuseUnmarked(skillFolder, unmarked)
   const saved = scope.runFolder && join(scope.runFolder, 'todo.json')
   let todo = saved ? readJSON(saved) : null
-  if (!todo) {
+  if (!todo?.count) {
     const log = trusted(readJSON(join(scope.repo, LOG)))
     if (!log && !scope.asJson) console.log(existsSync(join(scope.repo, LOG)) ? 'The log cannot be trusted, so everything is read again.' : 'No run has been logged here, so everything is read.')
     const view = viewNow(scope)
@@ -78,8 +79,8 @@ export const printTodo = (scope, skillFolder) => {
     if (saved) {
       const before = viewBefore(scope, view)
       const mains = recordsOf({ ...before, states: statesOf(log) })
-      const had = { files: Object.keys(log?.files ?? {}), kept: Object.keys(log?.kept ?? {}), rules: log?.rules ?? {} }
-      save(saved, { ...todo, rules, files: byMain(records, before), names: Object.fromEntries(before.wasAt), mains, kept: hashesOf(kept), had, read: {}, proved: {}, putBack: { files: [], kept: [], rules: [] } })
+      const known = (log?.misses ?? []).map((miss) => miss.id)
+      save(saved, { ...todo, rules, files: byMain(records, before), names: Object.fromEntries(before.wasAt), mains, kept: hashesOf(kept), known, read: {}, proved: {} })
     }
   }
   if (scope.asJson) console.log(JSON.stringify({ count: todo.count, files: todo.due, proofs: todo.proofs, sample: todo.sample }, null, 2))
@@ -121,11 +122,9 @@ const addToBook = (repo, runFolder, run) => {
 }
 
 // What --miss took back since the run started, here or on main, stays taken back: the next run reads it.
-const takenBack = (todo, log) => ({
-  files: new Set([...todo.putBack.files, ...todo.had.files.filter((path) => log && !(path in log.files))]),
-  kept: new Set([...todo.putBack.kept, ...todo.had.kept.filter((path) => log && !(path in log.kept))]),
-  rules: new Set([...todo.putBack.rules, ...Object.keys(todo.had.rules).filter((rule) => log?.rules[rule] === 0 && todo.had.rules[rule] !== 0)]),
-})
+const missedSince = (todo, logs) => [...new Map(logs.flatMap((log) => log?.misses ?? []).map((miss) => [miss.id, miss])).values()].filter((miss) => !todo.known.includes(miss.id))
+// Another branch may have landed a rule's newer version.
+const newest = (rules, log) => Object.fromEntries(Object.entries(rules).map(([rule, version]) => [rule, Math.max(version, log?.rules[rule] ?? 0)]))
 
 // Records a run from its folder: only what the log, judged.txt or the reviewer of the branch's diff vouches for as it is
 // now. A file left unread gets no record, and todo.json then lists what is left. Returns 1 while something is.
@@ -135,55 +134,63 @@ export const writeRunLog = (scope, skillFolder, breaks) => {
   if (unmarked.length) return refuseUnmarked(skillFolder, unmarked)
   if (breaks) throw new Error(`${breaks} breaks are still counted`)
   const todo = readJSON(join(runFolder, 'todo.json'))
-  if (!todo?.had) throw new Error(`${join(runFolder, 'todo.json')} is missing; --todo --run <run folder> writes it when a run starts`)
+  if (!todo?.known) throw new Error(`${join(runFolder, 'todo.json')} is missing; --todo --run <run folder> writes it when a run starts`)
   readBook(repo)
   const log = trusted(readJSON(join(repo, LOG)))
   const now = viewNow(scope)
   const before = viewBefore(scope, now)
+  const names = { ...todo.names, ...Object.fromEntries(before.wasAt) }
+  const onMain = (path) => names[path] ?? path
   for (const path of linesOf(runFolder, 'judged.txt')) {
-    const was = todo.names[path] ?? before.wasAt.get(path) ?? path
-    if (was in todo.files) todo.read[was] = todo.files[was]
+    const was = onMain(path)
+    if (was in todo.files) todo.read[was] = { record: todo.files[was], main: todo.mains[was], rules: todo.rules }
     if (path in todo.kept) todo.proved[path] = todo.kept[path]
   }
 
   const statePath = join(runFolder, 'shared-state.md')
   if (!existsSync(statePath) && Object.values(todo.due).some((d) => d.rules.includes('shared-state'))) throw new Error(`${statePath} is missing, and files that may write shared state were due`)
   const listed = existsSync(statePath) ? readStates(statePath, files) : {}
-  const nowPath = (path) => (files.includes(path) ? path : (before.nowAt.get(path) ?? path))
+  const nowPath = (path) => (files.includes(path) ? path : (before.nowAt.get(onMain(path)) ?? path))
   const old = Object.fromEntries(Object.entries(statesNow(statesOf(log), log, now.texts)).map(([name, s]) => [name, { ...s, writers: s.writers.map(nowPath).filter((path) => files.includes(path)) }]))
   const states = Object.fromEntries(Object.entries({ ...old, ...listed }).filter(([, s]) => s.writers.length))
-  const stateRead = (path) => Object.entries(states).every(([name, s]) => name in listed || !s.writers.includes(path))
+  // Whether this run listed every state the file writes, and, given `isLeft`, false when another writer of one is unread.
+  const statesRead = (path, isLeft) => {
+    const mine = Object.entries(states).filter(([, s]) => s.writers.includes(path))
+    return isLeft ? !mine.some(([name, s]) => name in listed && s.writers.some(isLeft)) : mine.every(([name]) => name in listed)
+  }
 
-  const { read, mains, rules } = todo
-  const putBack = takenBack(todo, log)
+  const rules = newest(todo.rules, log)
   const records = recordsOf({ ...now, states })
   before.records = recordsOf({ ...before, states: statesOf(log) })
-  const left = unreadFiles({ ...now, records, log, rules, read, mains, before, putBack, stateRead })
+  const open = missedSince(todo, [log, trusted(before.log)])
   const kept = hashesOf(proofsIn(scope.cfg))
+  const isMissed = (path) => open.some((miss) => miss.path && (nowPath(miss.path) === path || onMain(miss.path) === onMain(path) || (miss.print && miss.print === records[path]?.split(' ')[0])))
+  const takenBack = {
+    files: new Set(Object.keys(records).filter(isMissed)),
+    kept: new Set(Object.keys(kept).filter(isMissed)),
+    rules: new Set(open.filter((miss) => !miss.path).map((miss) => miss.rule)),
+  }
+  const left = unreadFiles({ ...now, records, log, rules, read: todo.read, before, takenBack, statesRead })
   const keptBefore = hashesOf(before.kept)
   const isProved = (path) => (log?.kept[path] === kept[path] && log.rules[KEPT_RULE] === rules[KEPT_RULE]) || todo.proved[path] === kept[path] || keptBefore[path] !== kept[path]
-  const proofsLeft = Object.keys(kept).filter((path) => !putBack.kept.has(path) && !isProved(path))
+  const proofsLeft = takenBack.rules.has(KEPT_RULE) ? [] : Object.keys(kept).filter((path) => !takenBack.kept.has(path) && !isProved(path))
 
-  const isBack = (path) => putBack.files.has(path) || putBack.files.has(before.wasAt.get(path))
-  const final = Object.fromEntries(Object.entries(records).filter(([path]) => !left.has(path) && !isBack(path)))
-  const proved = Object.fromEntries(Object.entries(kept).filter(([path]) => !proofsLeft.includes(path) && !putBack.kept.has(path)))
+  const final = Object.fromEntries(Object.entries(records).filter(([path]) => !left.has(path) && !takenBack.files.has(path)))
+  const proved = Object.fromEntries(Object.entries(kept).filter(([path]) => !proofsLeft.includes(path) && !takenBack.kept.has(path)))
   const written = Object.fromEntries(Object.entries(states).map(([name, s]) => [name, { ...s, writers: s.writers.join(', ') }]))
-  const versions = Object.fromEntries(Object.entries(rules).map(([rule, version]) => [rule, putBack.rules.has(rule) ? 0 : version]))
-  save(join(repo, LOG), sealed({ ran: today(), rules: versions, files: final, states: written, kept: proved }))
+  const versions = Object.fromEntries(Object.entries(rules).map(([rule, version]) => [rule, takenBack.rules.has(rule) ? 0 : version]))
+  const misses = open.map((miss) => (miss.path ? { ...miss, path: nowPath(miss.path) } : miss)).filter((miss) => !miss.path || miss.path in records || miss.path in kept)
+  save(join(repo, LOG), sealed({ ran: today(), rules: versions, files: final, states: written, kept: proved, misses }))
   const count = left.size + proofsLeft.length
-  const judged = Object.keys(todo.read).length + Object.keys(todo.proved).length
-  addToBook(repo, runFolder, { ran: today(), read: judged, skipped: todo.skipped, left: count })
+  addToBook(repo, runFolder, { ran: today(), read: Object.keys(todo.read).length + Object.keys(todo.proved).length, skipped: todo.skipped, left: count })
   format(repo)
 
-  const back = { files: [...putBack.files], kept: [...putBack.kept], rules: [...putBack.rules] }
   const due = Object.fromEntries([...left].map(([path, by]) => [path, { why: ['left unread'], rules: [...by] }]))
-  const had = { files: Object.keys(final), kept: Object.keys(proved), rules: versions }
-  save(join(runFolder, 'todo.json'), { ...todo, count, due, proofs: proofsLeft, files: byMain(records, before), names: Object.fromEntries(before.wasAt), mains: before.records, kept, had, putBack: back })
+  save(join(runFolder, 'todo.json'), { ...todo, count, due, proofs: proofsLeft, rules, files: byMain(records, before), names, mains: before.records, kept })
   writeFileSync(join(runFolder, 'judged.txt'), '')
   for (const [path, by] of left) console.log(`not read: ${path}  ->  ${[...by].join(', ')}`)
   for (const path of proofsLeft) console.log(`not read: ${path}  ->  prove it again`)
-  const again = [...back.files.filter((path) => now.texts.has(nowPath(path))), ...back.kept.filter((path) => path in kept), ...back.rules]
-  if (again.length) console.log(`taken back by --miss, for the next run to read:\n${linesOut(again)}`)
+  if (misses.length) console.log(`taken back by --miss, for the next run to read:\n${linesOut(misses.map((miss) => miss.path ?? miss.rule))}`)
   console.log(`logged in ${FOLDER}/: ${Object.keys(final).length} files, ${Object.keys(states).length} shared states\nleft unread: ${count}`)
   return count ? 1 : 0
 }
@@ -204,13 +211,16 @@ const recordMiss = (repo, rule, path, why, statsPath) => {
   const records = rule === KEPT_RULE ? log.kept : log.files
   if (!(path in records)) throw new Error(`the log never said ${path} was read`)
   if (!why || why.startsWith('--')) throw new Error('say what was missed')
+  const taken = { rule, path, print: rule === KEPT_RULE ? null : records[path].split(' ')[0] }
   delete records[path]
   const book = readBook(repo)
   book.misses = [{ found: today(), rule, path, why, open: true }, ...book.misses].slice(0, MISSES)
   const open = book.misses.filter((m) => m.rule === rule && m.open)
   const again = open.length >= MISSES_TO_RECHECK
+  log.misses = [...(log.misses ?? []), { id: randomUUID().slice(0, 8), ...taken }]
   if (again) {
     log.rules[rule] = 0
+    log.misses.push({ id: randomUUID().slice(0, 8), rule })
     for (const miss of open) miss.open = false
   }
   save(join(repo, LOG), sealed(log))
