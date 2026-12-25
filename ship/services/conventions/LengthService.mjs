@@ -7,7 +7,8 @@ import { swiftPackagesOf, testSubject, trim, under } from '../../utils/conventio
 
 const LINE_MAX = 500
 const SIZED = /\.([mc]?[jt]sx?|vue|svelte|py|swift|kt|java|go|rb|rs|dart|cs|php|lua|ks|sh|bash|zsh)$/
-const LENGTH_HELD = /github\.com[/:]bradley-t-t\// // the repos held to it so far; the rest are only noted
+// The owners whose repos are held to it; every other repo, and tiretracker, which is someone else's, is only noted.
+const LENGTH_HELD = /github\.com[/:](bradley-t-t|taylorurl(?!\/tiretracker(\.git)?\/*$))\//i
 const lineCount = (t) => (t ? t.replace(/\n$/, '').split('\n').length : 0)
 const HEAD_OF_CLASS = /^(\s*)(?:(?:export|default|public|private|protected|internal|open|final|abstract|static|sealed|@MainActor)\s+)*class\s+(\w+)([^{]*)/
 
