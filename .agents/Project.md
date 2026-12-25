@@ -66,6 +66,8 @@
   holds passes; so does a `revert-<sha>` branch that only puts files back as `main` had them.
 - `md-place` allows `README.md` and `.agents/` only. A repo's `keep` list can't excuse a file from it, because the
   repo that holds the stray would be the one excusing it.
+- A README may open with `![<Name> logo](<address>)` above its heading, drawn from a tracked, transparent
+  `.github/logo.svg`. `readme-logo` counts a `bradley-t-t` repo without one, on whole-repo counts only.
 - A public repo with no `.conventions/conventions.json` fails. A private one passes with a notice.
 - `--todo` lists what a conventions run must read since the last one logged in the repo's `.conventions/log.json`,
   and `--log` records it. The log is sealed: a hand edit or a bad merge fails the check as `log-broken`.

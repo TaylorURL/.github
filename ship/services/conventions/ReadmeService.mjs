@@ -1,14 +1,17 @@
-// The README is the one file for people: a name, one to three sentences, then badges with an icon and a version.
+// The README is the one file for people: a logo, a name, one to three sentences, then badges with an icon and a version.
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { BADGE, badgesOf, drawsVersion, fixedBadge } from '../../utils/conventions/BadgeUtility.mjs'
+import { LOGO, logoAddress, logoFaults, takeLogo } from '../../utils/conventions/LogoUtility.mjs'
 
 const SEARCH_MS = 8000
+const LOGO_OWNER = 'bradley-t-t' // whose READMEs must open with a logo
 
 // Returns `readmeBreaks`, which judges a README's text, and `checkLiveBadges`, which loads its live badges. Both add to `badgeNotes`.
 export const readmeRules = ({ repo, files, git, origin, changedRef, add }) => {
   const badgeNotes = []
+  const own = origin.replace(/\/+$/, '').replace(/\.git$/, '').match(/github\.com[/:]([^/]+\/[^/]+)$/)?.[1]
   // The versions among these that no tracked text file but the README holds, whole: 5.2 is not in 1.5.2 or 5.21.
   // A repo too big to read in time leaves them unsettled, which a note says. Files near the top are read first.
   const versionsNowhere = (versions) => {
@@ -40,11 +43,23 @@ export const readmeRules = ({ repo, files, git, origin, changedRef, add }) => {
     }
     return new Set(left.keys())
   }
-  const readmeBreaks = (text) => {
+  const logoBreaks = () => {
+    if (!files.includes(LOGO) || !git('ls-files', '--cached', '--', LOGO)) return [`the README shows ${LOGO}, which git does not track; add it`]
+    let svg
+    try {
+      svg = readFileSync(join(repo, LOGO), 'utf8')
+    } catch {
+      return [`${LOGO} can't be read; add it as a file`]
+    }
+    return logoFaults(svg).map((fault) => `${LOGO} ${fault}`)
+  }
+  const readmeBreaks = (whole) => {
+    const { text, shown, misplaced } = takeLogo(whole, own)
     const badges = badgesOf(text)
     const [title, ...rest] = text.replace(BADGE, '').split('\n').map((l) => l.trim()).filter(Boolean)
     const sentences = rest.join(' ').split(/[.!?](?=\s|$)/).filter((t) => t.trim()).length
-    const breaks = []
+    const breaks = shown ? logoBreaks() : []
+    if (misplaced) breaks.push(`show the logo once, as "![<Name> logo](<address>)" above the "# <Name>" heading, from ${LOGO} or its raw address on this repo's main`)
     if (!/^# \S/.test(title ?? '')) breaks.push('open with one "# <Name>" heading')
     if (rest.some((l) => /^(#|[-*+] |\d+\. |>|\||```|<)/.test(l))) breaks.push('delete everything but the heading, the sentences and the badges')
     else if (sentences < 1 || sentences > 3) breaks.push(`${sentences} sentences; say what it is and what it is used for in one to three`)
@@ -84,7 +99,6 @@ export const readmeRules = ({ repo, files, git, origin, changedRef, add }) => {
     try {
       const { pathname, searchParams } = new URL(address)
       const [, owner, name, path] = new URL(searchParams.get('url')).href.match(/^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/(?:refs\/heads\/)?main\/([^?#]+)/) ?? []
-      const own = origin.replace(/\/+$/, '').replace(/\.git$/, '').match(/github\.com[/:]([^/]+\/[^/]+)$/)?.[1]
       if (!path || `${owner}/${name}`.toLowerCase() !== own?.toLowerCase()) return null
       const file = decodeURIComponent(path)
       if (!files.includes(file)) return null
@@ -136,6 +150,11 @@ export const readmeRules = ({ repo, files, git, origin, changedRef, add }) => {
 
     if (!changedRef && !files.includes('README.md')) {
       add('readme-missing', 'README.md', 'add one at the repo top: a name, one to three sentences and the badges')
+    }
+    if (!changedRef && files.includes('README.md') && own?.split('/')[0].toLowerCase() === LOGO_OWNER) {
+      const text = readFileSync(join(repo, 'README.md'), 'utf8')
+      const name = text.match(/^# (.+)$/m)?.[1].trim() ?? '<Name>'
+      if (!takeLogo(text, own).shown) add('readme-logo', 'README.md', `add ${LOGO} and open the README with ![${name} logo](${logoAddress(own)}), or its relative path in a private repo`)
     }
   }
   return { badgeNotes, readmeBreaks, checkLiveBadges }
