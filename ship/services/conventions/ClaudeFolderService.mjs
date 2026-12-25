@@ -1,7 +1,8 @@
 // Judges the code in a .claude folder: a repo's own, or the one a computer keeps its setup in.
 // Run through ConventionsCheckService.mjs --setup <folder> [--as <path>] [--json] --stats <file>
 //   Counts the folder whole. With --as, judges one file not written yet, its text read from stdin.
-//   setup.json beside the --stats file says what to check, and is missing on a computer with nothing to add:
+//   setup.json beside the --stats file says what to check on every computer, and config/conventions.json in the folder
+//   adds what only that computer holds. Either may be missing:
 //     { "folders": [], "acronyms": [], "names": [], "keep": [paths left alone], "keepWhy": { path: proof }, "longWhy": { path: proof } }
 // Claude Code finds a hook, tool or skill by the folder it is in, so those folders stand in for the layers, and the
 // text it reads (SKILL.md, a command, an agent, a reply style) keeps the name it looks up.
@@ -53,9 +54,17 @@ const walk = (root, folder) =>
     return entry.isFile() ? [path] : []
   })
 
-const readSettings = (statsPath) => {
-  const path = join(dirname(resolve(statsPath ?? '')), 'setup.json')
-  return statsPath && existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {}
+const readJSON = (path) => (existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {})
+
+// Both files' settings as one: lists joined, proofs merged.
+const readSettings = (root, statsPath) => {
+  const every = statsPath ? readJSON(join(dirname(resolve(statsPath)), 'setup.json')) : {}
+  const own = readJSON(join(root, 'config', 'conventions.json'))
+  const both = (key) => [...(every[key] ?? []), ...(own[key] ?? [])]
+  return {
+    folders: both('folders'), acronyms: both('acronyms'), names: both('names'), keep: both('keep'),
+    keepWhy: { ...every.keepWhy, ...own.keepWhy }, longWhy: { ...every.longWhy, ...own.longWhy },
+  }
 }
 
 const judge = (root, files, cfg, today) => {
@@ -68,8 +77,8 @@ const judge = (root, files, cfg, today) => {
     if (date < today) add('stand-in', f, `its date, ${date}, has passed; delete it`)
     return false
   })
-  const names = (cfg.names ?? []).filter(Boolean)
-  checkNames(judged, acronymsWith(cfg.acronyms ?? []), add)
+  const names = cfg.names.filter(Boolean)
+  checkNames(judged, acronymsWith(cfg.acronyms), add)
   checkLength({ repo: root, files: judged, cfg, origin: '', changedRef: undefined, baseCommit: '', addedFiles: new Set(), addedLines: new Map(), found })
   checkComments({ repo: root, files: judged, cfg, names, add })
   return found
@@ -81,10 +90,10 @@ export const runSetup = (argv) => {
   const given = valueOf('--setup')
   if (given === undefined) return null
   const root = resolve(given)
-  const cfg = readSettings(valueOf('--stats'))
+  const cfg = readSettings(root, valueOf('--stats'))
   const today = new Date().toISOString().slice(0, 10)
-  const folders = [...new Set(FOLDERS.concat(cfg.folders ?? []).map(trim))]
-  const keep = (cfg.keep ?? []).map(trim)
+  const folders = [...new Set(FOLDERS.concat(cfg.folders).map(trim))]
+  const keep = cfg.keep.map(trim)
   const isJudged = (f) => folders.some((d) => under(f, d)) && !keep.concat(NOT_JUDGED).some((k) => under(f, k)) && !f.split('/').some((d) => NOT_WALKED.test(d))
   let found
   let count = 0
@@ -97,7 +106,7 @@ export const runSetup = (argv) => {
     const files = folders.filter((d) => existsSync(join(root, d))).flatMap((d) => walk(root, d)).filter(isJudged)
     count = files.length
     found = judge(root, files, cfg, today)
-    for (const path of keep) if (!String(cfg.keepWhy?.[path] ?? '').trim()) found.push({ rule: 'keep-proof', path, fix: 'write its proof under keepWhy in setup.json, or stop keeping it' })
+    for (const path of keep) if (!String(cfg.keepWhy[path] ?? '').trim()) found.push({ rule: 'keep-proof', path, fix: 'write its proof under keepWhy in setup.json, or stop keeping it' })
   } else {
     const path = relative(root, isAbsolute(planned) ? planned : join(root, planned)).split(sep).join('/')
     found = []

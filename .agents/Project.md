@@ -60,7 +60,7 @@
 ## File conventions
 
 - `ship/services/conventions/` is the one copy of the conventions checker. The `/conventions` skill, `/ship`
-  and the weekly recount all run it through `~/.claude/skills/conventions/check.mjs`, which fetches it from
+  and the weekly recount all run it through `~/.claude/skills/conventions/CheckerRunService.mjs`, which fetches it from
   `main`. Never rename `ConventionsCheckService.mjs`, or change its arguments or exit codes.
 - `ConventionsGateService.mjs` runs on pull requests and refuses a break the merge adds. A break `main` already
   holds passes; so does a `revert-<sha>` branch that only puts files back as `main` had them.

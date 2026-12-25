@@ -10,7 +10,7 @@ const readSections = (skillFolder) => {
   const path = join(skillFolder ?? '', 'SKILL.md')
   const text = skillFolder && existsSync(path) ? readFileSync(path, 'utf8') : ''
   const parts = (text.split(/^## The standard$/m)[1]?.split(/^## /m)[0] ?? '').split(/^### /m).slice(1)
-  if (!parts.length) throw new Error(`no rule of the standard was found in ${path}; run this through check.mjs`)
+  if (!parts.length) throw new Error(`no rule of the standard was found in ${path}; run this through CheckerRunService.mjs`)
   return Object.fromEntries(parts.map((part) => {
     const [heading, ...body] = part.split('\n')
     return [slugOf(heading), body.join('\n').trim()]

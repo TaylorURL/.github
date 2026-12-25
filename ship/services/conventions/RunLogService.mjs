@@ -47,7 +47,7 @@ export const checkRunLog = ({ repo, files, found }) => {
 
 const refuseUnmarked = (skillFolder, unmarked) => {
   for (const rule of unmarked) console.log([`${rule}: its words changed and nobody has said what the change was`, ...changedLines(skillFolder, rule).slice(0, 20).map((l) => `  ${l.slice(0, 200)}`)].join('\n'))
-  console.log('\nOn the Mac mini, for each rule above: node ~/.claude/skills/conventions/check.mjs --rule <rule> wording|meaning')
+  console.log('\nOn the Mac mini, for each rule above: node ~/.claude/skills/conventions/CheckerRunService.mjs --rule <rule> wording|meaning')
   return UNMARKED
 }
 const linesOf = (runFolder, name) => (existsSync(join(runFolder, name)) ? readFileSync(join(runFolder, name), 'utf8').split('\n').map((l) => l.trim()).filter(Boolean) : [])
