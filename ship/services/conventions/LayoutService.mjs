@@ -1,14 +1,8 @@
 // Judges where each file sits and what it is called.
-import { CODE, PASCAL, WEB, stemOf, swiftPackagesOf, testSubject, under, wordsOf } from '../../utils/conventions/FileNameUtility.mjs'
+import { CATCH_ALL, CODE, DUNDER, KEBAB, SNAKE, WEB, isHookName, nameBreaks, stemOf, swiftPackagesOf, testSubject, under } from '../../utils/conventions/FileNameUtility.mjs'
 
-const CATCH_ALL = /^(common|misc|general|shared|other|helpers?|stuff|base)$/i
-const TOOL_NAMED = /^(index|main|mod|lib)$/ // file names a language or tool looks up
-const HELPER_SUFFIX = /(Helpers?|Utils?)$/
 const LAYERS = ['components', 'hooks', 'models', 'services', 'utils', 'views', 'constants', 'context']
 const IMPORT_PATH_LANG = /\.(py|java|kt|go|rs|dart)$/ // a folder name is part of an import, so no hyphens
-const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/
-const SNAKE = /^[a-z0-9]+(_[a-z0-9]+)*$/
-const DUNDER = /^__\w+__$/
 const FOLDER_FREE = /^(__\w+__$|[_.[(@])|\./ // names a language, framework or tool dictates (Foo.xcodeproj, [id], _shared)
 const CONFIG_FILE = /\.(config|setup)\.[^.]+$|^Package\.swift$/ // a tool reads it by name
 // Folders of code that isn't the product's. The list is here, not in a repo's config, so no repo picks what it is judged on.
@@ -105,26 +99,8 @@ export const checkLayout = ({ files, roots, guessed, entries, isKept, origin, AC
     if (!CODE.test(name) || name.endsWith('.d.ts') || CONFIG_FILE.test(name)) continue
     if (isTest && !/\.(test|spec)\./.test(name)) continue // named the way its test tool requires
     const stem = stemOf(name)
-    const isHook = WEB.test(name) && /^use[A-Z]/.test(stem)
-    const toolNamed = TOOL_NAMED.test(stem) || DUNDER.test(stem)
-
-    if (!toolNamed && !isHook && !PASCAL.test(stem)) {
-      add('file-case', f, 'rename to PascalCase; every code file starts with a capital')
-    }
-    if (!toolNamed) {
-      const words = wordsOf(stem.replace(/^use(?=[A-Z])/, ''))
-      const bad = words.filter((w) => ACRONYMS.has(w.toUpperCase()) && w !== w.toUpperCase())
-      if (bad.length) {
-        add('acronym', f, `write ${bad.map((w) => w.toUpperCase()).join(', ')} in all caps`)
-      }
-      if (HELPER_SUFFIX.test(stem)) {
-        add('suffix', f, 'a file of helper functions ends in Utility')
-      }
-      const core = words.filter((w) => !/^(Helpers?|Utils?|Utility|Constants|Config|Service|Model)$/.test(w))
-      if (core.length === 1 && CATCH_ALL.test(core[0])) {
-        add('catch-all', f, 'name the file for what its functions are about, or split it')
-      }
-    }
+    const isHook = isHookName(name)
+    for (const [rule, fix] of nameBreaks(name, ACRONYMS)) add(rule, f, fix)
     if (isTest) continue
 
     const layered = inner.some((d) => LAYERS.includes(d) || SERVICE_FOLDER.test(d) || d.startsWith('_'))

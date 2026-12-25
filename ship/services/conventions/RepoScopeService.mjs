@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { trim, under } from '../../utils/conventions/FileNameUtility.mjs'
+import { acronymsWith, trim, under } from '../../utils/conventions/FileNameUtility.mjs'
 import { settingsPath } from '../../utils/conventions/SettingsUtility.mjs'
 
 // Takes the command's arguments. Returns the repo's files, settings and scope, and `add`, which records one break.
@@ -85,12 +85,7 @@ export const readRepoScope = (argv) => {
     return addedFiles.has(path)
   }
 
-  const ACRONYMS = new Set(
-    'AI API CLI CPU CSS CSV DB DNS GPS GPU HTML HTTP HTTPS ID IO IP JSON JWT LLM MCP NFC OS PDF RSS SDK SMS SQL SSE SSH STT TCP TTS UDP UI URL USB UX VAD XML'
-      .split(' ')
-      .concat(listOf(flags.acronyms, 'acronyms').map((l) => l.toUpperCase()))
-      .filter(Boolean),
-  )
+  const ACRONYMS = acronymsWith(listOf(flags.acronyms, 'acronyms'))
 
   let origin = ''
   try {

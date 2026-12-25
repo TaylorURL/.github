@@ -2,6 +2,7 @@
 // Counts the hard breaks of the file conventions in a repo, in any language, MD files included. Changes nothing in the repo.
 // Usage: node ConventionsCheckService.mjs [repo] [--changed <ref>] [--record run|gate --stats <file>] [--json]
 //        node ConventionsCheckService.mjs [repo] --todo [--run <run folder>] | --log <run folder> | --miss <rule> <path> <why> | --rule <rule> wording|meaning, each with --stats <file>
+//        node ConventionsCheckService.mjs --setup <.claude folder> [--as <path>] [--json] --stats <file>, as ClaudeFolderService.mjs says
 //   The repo's .conventions/conventions.json says what to check:
 //     { "src": [folders of product code], "entry": [start-up files], "acronyms": [], "names": [],
 //       "keep": [paths left alone], "keepWhy": { path: proof }, "longWhy": { path: proof it can't be split },
@@ -15,6 +16,7 @@
 // Exit code: 0 when the count is 0, 1 when it isn't, 2 when it has no source folder to check.
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
+import { checkRepoClaude, runSetup } from './ClaudeFolderService.mjs'
 import { checkComments } from './CommentService.mjs'
 import { checkLayout, checkUnlisted } from './LayoutService.mjs'
 import { checkLength } from './LengthService.mjs'
@@ -41,6 +43,8 @@ const orRefuse = (step) => {
     return 1
   }
 }
+const setup = runSetup(process.argv.slice(2))
+if (setup !== null) process.exit(setup)
 const corrected = orRefuse(() => correctLog(process.argv.slice(2)))
 if (corrected !== null) process.exit(corrected)
 
@@ -51,6 +55,7 @@ const { badgeNotes, readmeBreaks, checkLiveBadges } = readmeRules(scope)
 const unlisted = checkLayout(scope)
 const lengthNotes = checkLength(scope)
 checkUnlisted(scope, unlisted)
+checkRepoClaude(scope)
 checkComments(scope)
 checkMD(scope, readmeBreaks)
 checkRunLog(scope)
