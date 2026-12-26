@@ -38,6 +38,17 @@
 - `attribution.sh` refuses AI attribution on both pull requests and pushes. A bare `[bot]` passes;
   only named vendors are matched.
 
+## Commit messages
+
+- `services/commits/CommitMessageService.mjs` refuses a pull request whose title or `Why:` line holds a code prefix, file
+  name, folder path, code name, command option or commit id, one with no `Why:` line, and one that leaves out the
+  Systemizer line a commit on its branch carries. It reads the title and text as they are now, so a run started again
+  after an edit sees the edit. Only pull requests the owner's account opened are judged.
+- Every repo squashes with the pull request's title and text (`squash_merge_commit_title` `PR_TITLE`,
+  `squash_merge_commit_message` `PR_BODY`), so what was checked is what lands. On a push it only warns, because a red
+  run there would hide whether the site is live.
+- `Automated by Systemizer` comes from the git hook on the machine a scheduled run commits on.
+
 ## Undone landings
 
 - `undone.sh` refuses a pull request whose test merge puts a file back the way it was before one of
