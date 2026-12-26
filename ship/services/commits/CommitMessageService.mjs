@@ -7,25 +7,15 @@ import { execFileSync } from 'node:child_process'
 import { titleProblems, whyProblems } from '../../utils/commits/PlainEnglishUtility.mjs'
 
 const OWNER = 'bradley-t-t'
-// The git hook on each machine writes both lines on a commit a scheduled run makes. GitHub shows the
-// Systemizer logo beside a commit that carries the second.
-const MADE_BY = /^Made automatically by Systemizer\b.*$/m
-const LOGO = /^Co-authored-by: Systemizer(?:\[bot\])? <[^>\s]+>$/im
+// The git hook on each machine ends a commit a scheduled run makes with this line.
+const LINE = 'Automated by Systemizer'
+const saysSo = (text) => text.split(/\r?\n/).some((line) => line.trim() === LINE)
 
 const { EVENT, REPO, PR_NUMBER, AFTER } = process.env
 const read = (path) => JSON.parse(execFileSync('gh', ['api', `repos/${REPO}/${path}`], { encoding: 'utf8', maxBuffer: 1 << 28 }))
 
-const systemProblems = (body, commits) => {
-  const stamped = commits.map((message) => message.replace(/\r/g, '')).find((message) => MADE_BY.test(message))
-  const line = body.match(MADE_BY)?.[0]
-  const problems = []
-  if (stamped && !line) problems.push(`A system made this and the text does not say so. Add the line "${stamped.match(MADE_BY)[0]}".`)
-  if ((stamped || line) && !LOGO.test(body)) {
-    const logo = stamped?.match(LOGO)?.[0]
-    problems.push(`The line that shows the Systemizer logo is missing. ${logo ? `End the text with "${logo}".` : 'Copy it from the commit the system made.'}`)
-  }
-  return problems
-}
+const systemProblems = (body, commits) =>
+  commits.some(saysSo) && !saysSo(body) ? [`A system made this and the text does not say so. End the text with the line "${LINE}".`] : []
 
 const report = (problems, level) => {
   for (const problem of problems) console.log(`::${level} title=ship:message::${problem}`)
