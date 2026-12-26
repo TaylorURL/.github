@@ -1,5 +1,5 @@
 name: Ship
-description: The one check every repo runs. On a pull request it refuses AI attribution, a commit credited to the wrong account, leaked private details, whole-row queries and breaks of the file conventions, builds, and loads the built site. On main it proves the commit went live.
+description: The one check every repo runs. On a pull request it refuses AI attribution, a commit credited to the wrong account, a message that is not plain English or gives no reason, leaked private details, whole-row queries and breaks of the file conventions, builds, and loads the built site. On main it proves the commit went live.
 
 inputs:
   token:
@@ -48,6 +48,17 @@ runs:
         BEFORE: ${{ github.event.before }}
         AFTER: ${{ github.sha }}
       run: bash "$GITHUB_ACTION_PATH/attribution.sh"
+
+    - name: Plain English, a reason, and any system named
+      if: ${{ github.event_name != 'workflow_dispatch' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        EVENT: ${{ github.event_name }}
+        REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        AFTER: ${{ github.sha }}
+      run: node "$GITHUB_ACTION_PATH/services/commits/CommitMessageService.mjs"
 
     # The test merge is checked out, so what it would land is compared with recent main.
     - name: No undone landings
