@@ -11,7 +11,8 @@ Websites and web apps for businesses around Houston. Run by [Trenton Taylor](htt
 
 | Site | What it is | Code |
 | :--- | :--- | :--- |
-| [Smyrna Tools](https://www.smyrnatools.com) | Operations app for Smyrna Ready Mix that tracks trucks, equipment, operators and plants | Private |
+| [Smyrna Tools](https://www.smyrnatools.com) | Operations app for Smyrna Ready Mix that tracks trucks, equipment, operators and plants | [smyrnatools-com](https://github.com/TaylorURL/smyrnatools-com) |
+| [Smyrna Tools Extensions](https://github.com/TaylorURL/smyrnatools-com-extensions) | Chrome extensions used on the Smyrna Ready Mix dispatch computer | Private |
 | [Hollingshead Harbor](https://hollingsheadharbor.com) | Marine company across 13 harbors. Deckhands and wheelmen apply from their phone | [hollingsheadharbor-com](https://github.com/TaylorURL/hollingsheadharbor-com) |
 | [Dickinson Bayou Fleeting](https://dickinsonbayoufleeting.com) | Barge yards on Galveston Bay and in Freeport, leased by the month | [dickinsonbayoufleeting-com](https://github.com/TaylorURL/dickinsonbayoufleeting-com) |
 | [Faded Barber Shop](https://faded-barbershop.com) | Barber shop in Liberty, with a WebGL head of hair that gets shorter as you scroll | [fadedbarbershop-com](https://github.com/TaylorURL/fadedbarbershop-com) |
