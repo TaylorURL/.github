@@ -104,15 +104,20 @@ until [ -n "$(ids)" ]; do
   waited=$((waited + 10))
 done
 
+# A superseded attempt files its own deployment for the same commit, so only the newest one
+# can fail the check: an older failure under a newer success is a retry that went through.
 waited=0
 while :; do
   pending=0
+  newest=$(ids | head -1)
   for id in $(ids); do
     case "$(state "$id")" in
       success | inactive) ;;
       failure | error)
-        echo "::error title=ship:deploy::The production deployment of ${SHA:0:8} failed to build. The previous build is still live."
-        exit 1
+        if [ "$id" = "$newest" ]; then
+          echo "::error title=ship:deploy::The production deployment of ${SHA:0:8} failed to build. The previous build is still live."
+          exit 1
+        fi
         ;;
       *) pending=1 ;;
     esac
