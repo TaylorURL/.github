@@ -82,6 +82,11 @@ runs:
       shell: bash
       run: node "$GITHUB_ACTION_PATH/rows.mjs"
 
+    - name: Every server function says who may call it
+      if: ${{ github.event_name == 'pull_request' }}
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/services/functions/FunctionSettingsService.mjs"
+
     - name: File conventions
       if: ${{ github.event_name == 'pull_request' }}
       shell: bash
