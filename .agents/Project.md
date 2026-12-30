@@ -36,7 +36,7 @@
 ## Attribution
 
 - `attribution.sh` refuses AI attribution on both pull requests and pushes. A bare `[bot]` passes;
-  only named vendors are matched.
+  only named vendors are matched. Like the undone check, it reads the pull request's title and text as they are now.
 
 ## Commit messages
 

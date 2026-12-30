@@ -43,8 +43,6 @@ runs:
         REPO: ${{ github.repository }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
         OPENED_BY: ${{ github.event.pull_request.user.login }}
-        PR_TITLE: ${{ github.event.pull_request.title }}
-        PR_BODY: ${{ github.event.pull_request.body }}
         BEFORE: ${{ github.event.before }}
         AFTER: ${{ github.sha }}
       run: bash "$GITHUB_ACTION_PATH/attribution.sh"
@@ -68,8 +66,6 @@ runs:
         GH_TOKEN: ${{ inputs.token }}
         REPO: ${{ github.repository }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
-        PR_TITLE: ${{ github.event.pull_request.title }}
-        PR_BODY: ${{ github.event.pull_request.body }}
       run: bash "$GITHUB_ACTION_PATH/undone.sh"
 
     - name: Nothing private
