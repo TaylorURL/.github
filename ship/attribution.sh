@@ -34,7 +34,8 @@ case "$EVENT" in
     fi
     # A bot's text quotes other projects' release notes, so only a person's is read.
     if [[ "$OPENED_BY" != *"[bot]" ]]; then
-      text=$(printf '%s\n%s' "${PR_TITLE:-}" "${PR_BODY:-}")
+      # Read now and not from the event, so running the check again after an edit reads the new text.
+      text=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.title + "\n" + (.body // "")')
       if grep -qiE "$msg" <<< "$text" || grep -qF $'\U0001F916' <<< "$text"; then
         refuse "The pull request's title or text carries AI attribution."
       fi

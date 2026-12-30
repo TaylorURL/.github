@@ -18,8 +18,10 @@ if [ -z "$base" ]; then
 fi
 git fetch --no-tags --quiet --depth=$((COMMITS + 2)) origin "$base"
 
-said="${PR_TITLE:-}"$'\n'"${PR_BODY:-}"
+said=""
 if [ -n "${PR_NUMBER:-}" ]; then
+  # Read now and not from the event, so running the check again after an edit reads the new text.
+  said=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.title + "\n" + (.body // "")')
   said+=$'\n'$(gh api "repos/$REPO/pulls/$PR_NUMBER/commits" --paginate --jq '.[].commit.message')
 fi
 
