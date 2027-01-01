@@ -1,0 +1,25 @@
+name: Size
+
+# The files at the top of ship/ run in every repo's check, so they are kept small. The nightly routine review
+# counts the same files against the same figure, so a change to one is a change to both.
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  size:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: The shared check stays under its cap
+        shell: bash
+        env:
+          CAP: 800
+        run: |
+          lines=$(find ship -maxdepth 1 -type f -exec cat {} + | wc -l)
+          echo "The files at the top of ship/ hold $lines lines of $CAP."
+          [ "$lines" -le "$CAP" ] || { echo "::error title=ship:size::The files at the top of ship/ are over their cap. Cut them, or raise the cap here and in the routine review, and say why."; exit 1; }
