@@ -5,6 +5,8 @@
 - `ship/` is the composite action every repo in the org runs as `uses: TaylorURL/.github/ship@main`.
   Any change under `ship/` changes the check in every repo at once.
 - Never rename or move `ship/` or a file in it: other repos call these paths.
+- `.github/workflows/size.yml` refuses a pull request that takes the files at the top of `ship/` over 800 lines
+  together. The nightly routine review counts them against the same figure, so the two change together.
 - `ship/caller.yml` is copied byte for byte into every repo as `.github/workflows/ci.yml`. The
   routine-review and repo-upkeep routines compare each copy with it, so a change to it must be
   copied into every repo in the same pass.
